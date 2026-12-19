@@ -1,0 +1,71 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-12-14T18:55:39.744541100+00:00",
+  "review_status": "EN_ATTENTE_REVUE_HUMAINE",
+  "document": {
+    "file_name": "C02.txt",
+    "sha256": "48f4f4475bb6dfbf5a16f71c8dee7ebdcc5f1f3bfd03f7f00a8702166c8abf40",
+    "page_count": 5,
+    "extraction_method": "plain_text_utf8_form_feed_pages"
+  },
+  "run": {
+    "app_version": "0.1.0-poc",
+    "prompt_version": "contracts-v4.0",
+    "prompt_sha256": "1458177c8970620b3d35169fa4f42947a695dede77577f3eb52ae333980c04e8",
+    "rules_version": "contracts-rules-v1.0",
+    "model": "qwen2.5:3b",
+    "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "temperature": 0,
+    "num_predict": 512
+  },
+  "source_excerpts": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-48f4f4475bb6-P0005-E0001",
+      "page": 5,
+      "char_start": 0,
+      "char_end": 197,
+      "exact_source_text": "Article 12 - Garantie. La Société Mère se porte caution solidaire des obligations de paiement du Client, dans la limite de 120 000 EUR. Le bénéficiaire pourra appeler la caution par demande écrite."
+    }
+  ],
+  "empty_pages": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "findings": [
+    {
+      "finding_id": "AL-CON-48f4f4475bb6-P0005-E0001-F001",
+      "categories": [
+        "GARANTIE_CAUTION_SURETE"
+      ],
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-48f4f4475bb6-P0005-E0001",
+      "source_page": 5,
+      "source_char_start": 0,
+      "source_char_end": 197,
+      "exact_source_text": "Article 12 - Garantie. La Société Mère se porte caution solidaire des obligations de paiement du Client, dans la limite de 120 000 EUR. Le bénéficiaire pourra appeler la caution par demande écrite.",
+      "extracted_fields": {
+        "amount": "120 000 EUR",
+        "guarantee_type": "caution solidaire",
+        "guarantor": "Société Mère"
+      },
+      "rationale": "La clause indique une caution solidaire avec un montant plafonné.",
+      "review_priority": "PRIORITAIRE",
+      "review_status": "EN_ATTENTE_REVUE"
+    }
+  ],
+  "uncertain_excerpts": [],
+  "no_target_clause_found": false,
+  "executions": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-48f4f4475bb6-P0005-E0001",
+      "mode": "ollama_generate",
+      "rule_id": null,
+      "model_output": "{\n  \"findings\": [\n    {\n      \"categories\": [\"GARANTIE_CAUTION_SURETE\"],\n      \"excerpt_id\": \"E0001\",\n      \"extracted_fields\": {\n        \"guarantor\": \"Société Mère\",\n        \"guarantee_type\": \"caution solidaire\",\n        \"amount\": \"120 000 EUR\"\n      },\n      \"rationale\": \"La clause indique une caution solidaire avec un montant plafonné.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}",
+      "total_duration_ns": 22874008900
+    }
+  ]
+}

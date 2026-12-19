@@ -1,0 +1,16 @@
+{
+  "file_name": "C05.txt",
+  "sha256": "53ef64703aa1a588a87a03c5841372a859a5a8ad2b958498751b75c6665c888f",
+  "ocr_used": false,
+  "ocr_pages": [],
+  "extraction_method": "plain_text_utf8_form_feed_pages",
+  "extraction_tools": [],
+  "pages": [
+    "",
+    "",
+    "",
+    "Article 9 - Garantie des produits. Le Fournisseur garantit la conformité des produits livrés pendant une période de vingt-quatre mois. En cas de défaut, il procédera à la réparation ou au remplacement du produit concerné."
+  ],
+  "page_text_sha256": "cd4e7666e40186a7d781338a3b7e0258f90ea9bb82ecf7a0a2067f985e8fc4e8",
+  "cache_version": 3
+}

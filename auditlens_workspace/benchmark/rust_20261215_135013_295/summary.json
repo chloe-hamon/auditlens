@@ -1,0 +1,109 @@
+﻿{
+    "dataset_id":  "auditlens-contract-reference-v2",
+    "model":  "qwen2.5:3b",
+    "run_at":  "2026-12-15T13:53:38.6362092+01:00",
+    "passed":  5,
+    "total":  5,
+    "total_model_call_count":  4,
+    "total_model_duration_ns":  185537789600,
+    "total_unreviewed_excerpt_count":  0,
+    "results":  [
+                    {
+                        "case_id":  "C01",
+                        "passed":  true,
+                        "category_match":  true,
+                        "source_hash_match":  true,
+                        "no_target_flag_match":  true,
+                        "source_evidence_match":  true,
+                        "execution_mode_match":  true,
+                        "unreviewed_excerpt_count":  0,
+                        "model_call_count":  1,
+                        "model_duration_ns":  99229445800,
+                        "expected_categories":  [
+                                                    "RESILIATION_PENALITES"
+                                                ],
+                        "actual_categories":  [
+                                                  "RESILIATION_PENALITES"
+                                              ],
+                        "report_path":  "C:\\Users\\chloe\\OneDrive\\Documents\\E4\\HackAudit\\auditlens\\auditlens_workspace\\benchmark\\rust_20261215_135013_295\\reports\\auditlens-be12eb481c2d-20261215T125206739Z.json"
+                    },
+                    {
+                        "case_id":  "C02",
+                        "passed":  true,
+                        "category_match":  true,
+                        "source_hash_match":  true,
+                        "no_target_flag_match":  true,
+                        "source_evidence_match":  true,
+                        "execution_mode_match":  true,
+                        "unreviewed_excerpt_count":  0,
+                        "model_call_count":  1,
+                        "model_duration_ns":  25805452200,
+                        "expected_categories":  [
+                                                    "GARANTIE_CAUTION_SURETE"
+                                                ],
+                        "actual_categories":  [
+                                                  "GARANTIE_CAUTION_SURETE"
+                                              ],
+                        "report_path":  "C:\\Users\\chloe\\OneDrive\\Documents\\E4\\HackAudit\\auditlens\\auditlens_workspace\\benchmark\\rust_20261215_135013_295\\reports\\auditlens-48f4f4475bb6-20261215T125234537Z.json"
+                    },
+                    {
+                        "case_id":  "C03",
+                        "passed":  true,
+                        "category_match":  true,
+                        "source_hash_match":  true,
+                        "no_target_flag_match":  true,
+                        "source_evidence_match":  true,
+                        "execution_mode_match":  true,
+                        "unreviewed_excerpt_count":  0,
+                        "model_call_count":  1,
+                        "model_duration_ns":  30597179200,
+                        "expected_categories":  [
+                                                    "CHANGEMENT_CONTROLE",
+                                                    "REMBOURSEMENT_ANTICIPE"
+                                                ],
+                        "actual_categories":  [
+                                                  "CHANGEMENT_CONTROLE",
+                                                  "REMBOURSEMENT_ANTICIPE"
+                                              ],
+                        "report_path":  "C:\\Users\\chloe\\OneDrive\\Documents\\E4\\HackAudit\\auditlens\\auditlens_workspace\\benchmark\\rust_20261215_135013_295\\reports\\auditlens-afec72622ecb-20261215T125306365Z.json"
+                    },
+                    {
+                        "case_id":  "C04",
+                        "passed":  true,
+                        "category_match":  true,
+                        "source_hash_match":  true,
+                        "no_target_flag_match":  true,
+                        "source_evidence_match":  true,
+                        "execution_mode_match":  true,
+                        "unreviewed_excerpt_count":  0,
+                        "model_call_count":  1,
+                        "model_duration_ns":  29905712400,
+                        "expected_categories":  [
+                                                    "DUREE_RECONDUCTION_ENGAGEMENT_FERME"
+                                                ],
+                        "actual_categories":  [
+                                                  "DUREE_RECONDUCTION_ENGAGEMENT_FERME"
+                                              ],
+                        "report_path":  "C:\\Users\\chloe\\OneDrive\\Documents\\E4\\HackAudit\\auditlens\\auditlens_workspace\\benchmark\\rust_20261215_135013_295\\reports\\auditlens-049fb1c3f90b-20261215T125337366Z.json"
+                    },
+                    {
+                        "case_id":  "C05",
+                        "passed":  true,
+                        "category_match":  true,
+                        "source_hash_match":  true,
+                        "no_target_flag_match":  true,
+                        "source_evidence_match":  true,
+                        "execution_mode_match":  true,
+                        "unreviewed_excerpt_count":  0,
+                        "model_call_count":  0,
+                        "model_duration_ns":  0,
+                        "expected_categories":  [
+
+                                                ],
+                        "actual_categories":  [
+
+                                              ],
+                        "report_path":  "C:\\Users\\chloe\\OneDrive\\Documents\\E4\\HackAudit\\auditlens\\auditlens_workspace\\benchmark\\rust_20261215_135013_295\\reports\\auditlens-53ef64703aa1-20261215T125338535Z.json"
+                    }
+                ]
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuditLens contract analysis response",
+  "description": "Sortie d'extraction du modele pour le profil contrats. Les identifiants de preuve et decisions de revue sont ajoutes par l'application, pas par le modele.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "no_target_clause_found",
+    "uncertain_excerpts"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "categories",
+          "excerpt_id",
+          "extracted_fields",
+          "vigilance",
+          "rationale"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RESILIATION_PENALITES",
+                "GARANTIE_CAUTION_SURETE",
+                "CHANGEMENT_CONTROLE",
+                "REMBOURSEMENT_ANTICIPE",
+                "DUREE_RECONDUCTION_ENGAGEMENT_FERME"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "excerpt_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "extracted_fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "vigilance": {
+            "type": "string",
+            "enum": [
+              "PRIORITAIRE",
+              "A_EXAMINER"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "no_target_clause_found": {
+      "type": "boolean"
+    },
+    "uncertain_excerpts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  }
+}

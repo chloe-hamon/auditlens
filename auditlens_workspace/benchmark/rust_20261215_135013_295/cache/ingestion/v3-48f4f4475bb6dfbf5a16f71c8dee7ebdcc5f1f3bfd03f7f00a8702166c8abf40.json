@@ -1,0 +1,17 @@
+{
+  "file_name": "C02.txt",
+  "sha256": "48f4f4475bb6dfbf5a16f71c8dee7ebdcc5f1f3bfd03f7f00a8702166c8abf40",
+  "ocr_used": false,
+  "ocr_pages": [],
+  "extraction_method": "plain_text_utf8_form_feed_pages",
+  "extraction_tools": [],
+  "pages": [
+    "",
+    "",
+    "",
+    "",
+    "Article 12 - Garantie. La Société Mère se porte caution solidaire des obligations de paiement du Client, dans la limite de 120 000 EUR. Le bénéficiaire pourra appeler la caution par demande écrite."
+  ],
+  "page_text_sha256": "2068ac294cb44d1d63f8a49866d4ea8267c28b1c462e4125a8f2c03aa65ec020",
+  "cache_version": 3
+}

@@ -1,0 +1,76 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-12-14T19:23:23.895111900+00:00",
+  "review_status": "EN_ATTENTE_REVUE_HUMAINE",
+  "document": {
+    "file_name": "C04.txt",
+    "sha256": "049fb1c3f90b0971008186670b349855c60b68e70ba08e17202ec1e872cf49a9",
+    "page_count": 3,
+    "extraction_method": "plain_text_utf8_form_feed_pages"
+  },
+  "run": {
+    "app_version": "0.1.0-poc",
+    "prompt_version": "contracts-v4.0",
+    "prompt_sha256": "1458177c8970620b3d35169fa4f42947a695dede77577f3eb52ae333980c04e8",
+    "rules_version": "contracts-rules-v1.2",
+    "model": "qwen2.5:3b",
+    "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "temperature": 0,
+    "num_predict": 512
+  },
+  "source_excerpts": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-049fb1c3f90b-P0003-E0001",
+      "page": 3,
+      "char_start": 0,
+      "char_end": 275,
+      "exact_source_text": "Article 4 - Durée. Le présent accord est conclu pour une durée ferme de cinq ans à compter de sa date d'entrée en vigueur. À son terme, il sera reconduit tacitement par périodes successives d'un an, sauf dénonciation par lettre recommandée au moins six mois avant l'échéance.",
+      "matched_keywords": [
+        "durée ferme",
+        "durée"
+      ],
+      "processing_route": "ollama_generate"
+    }
+  ],
+  "empty_pages": [
+    1,
+    2
+  ],
+  "unreviewed_excerpt_ids": [],
+  "coverage_status": "NON_EXHAUSTIVE_KEYWORD_TRIAGE",
+  "findings": [
+    {
+      "finding_id": "AL-CON-049fb1c3f90b-P0003-E0001-F001",
+      "categories": [
+        "DUREE_RECONDUCTION_ENGAGEMENT_FERME"
+      ],
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-049fb1c3f90b-P0003-E0001",
+      "source_page": 3,
+      "source_char_start": 0,
+      "source_char_end": 275,
+      "exact_source_text": "Article 4 - Durée. Le présent accord est conclu pour une durée ferme de cinq ans à compter de sa date d'entrée en vigueur. À son terme, il sera reconduit tacitement par périodes successives d'un an, sauf dénonciation par lettre recommandée au moins six mois avant l'échéance.",
+      "extracted_fields": {
+        "initial_term": "cinq ans",
+        "notice_period": "six mois",
+        "renewal": "reconduction tacite par périodes successives d'un an"
+      },
+      "rationale": "L'accord prévoit une durée ferme de cinq ans, suivi d'une reconduction tacite par périodes d'un an, sauf dénonciation six mois avant l'échéance.",
+      "review_priority": "A_EXAMINER",
+      "review_status": "EN_ATTENTE_REVUE"
+    }
+  ],
+  "uncertain_excerpts": [],
+  "no_target_clause_found": false,
+  "executions": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-049fb1c3f90b-P0003-E0001",
+      "mode": "ollama_generate",
+      "rule_id": null,
+      "model_output": "{\n  \"findings\": [\n    {\n      \"categories\": [\"DUREE_RECONDUCTION_ENGAGEMENT_FERME\"],\n      \"excerpt_id\": \"E0001\",\n      \"extracted_fields\": {\n        \"initial_term\": \"cinq ans\",\n        \"renewal\": \"reconduction tacite par périodes successives d'un an\",\n        \"notice_period\": \"six mois\"\n      },\n      \"rationale\": \"L'accord prévoit une durée ferme de cinq ans, suivi d'une reconduction tacite par périodes d'un an, sauf dénonciation six mois avant l'échéance.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}",
+      "total_duration_ns": 26386242500
+    }
+  ]
+}

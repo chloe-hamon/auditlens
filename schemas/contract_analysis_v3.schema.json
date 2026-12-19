@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AuditLens contract analysis response v3",
+  "description": "Extraction model output. Source evidence, review priority, proof identifiers and review status are attached or derived by the application.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "findings",
+    "no_target_clause_found",
+    "uncertain_excerpts"
+  ],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "categories",
+          "excerpt_id",
+          "extracted_fields",
+          "rationale"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "RESILIATION_PENALITES",
+                "GARANTIE_CAUTION_SURETE",
+                "CHANGEMENT_CONTROLE",
+                "REMBOURSEMENT_ANTICIPE",
+                "DUREE_RECONDUCTION_ENGAGEMENT_FERME"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "excerpt_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "extracted_fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "no_target_clause_found": {
+      "type": "boolean"
+    },
+    "uncertain_excerpts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  }
+}

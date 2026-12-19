@@ -1,0 +1,20 @@
+{
+  "file_name": "C03.txt",
+  "sha256": "afec72622ecb256328d18dfae0a039426c2708881cd5d664d3a9727c015f4b3e",
+  "ocr_used": false,
+  "ocr_pages": [],
+  "extraction_method": "plain_text_utf8_form_feed_pages",
+  "extraction_tools": [],
+  "pages": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Article 18 - Changement de contrôle. En cas de changement de contrôle de l'Emprunteur, le Prêteur pourra exiger le remboursement anticipé du solde du prêt dans un délai de trente jours."
+  ],
+  "page_text_sha256": "6a63d1eb9c4a02b80eda54c2b81a634dadf0bb7a937cb0e27245b0b4120e825c",
+  "cache_version": 3
+}

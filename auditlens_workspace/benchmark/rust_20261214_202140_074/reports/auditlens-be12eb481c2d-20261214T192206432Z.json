@@ -1,0 +1,73 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-12-14T19:22:06.431379600+00:00",
+  "review_status": "EN_ATTENTE_REVUE_HUMAINE",
+  "document": {
+    "file_name": "C01.txt",
+    "sha256": "be12eb481c2db02ce232a5c4f66fe039319ed17366f4fb6f1c31a0275966d014",
+    "page_count": 2,
+    "extraction_method": "plain_text_utf8_form_feed_pages"
+  },
+  "run": {
+    "app_version": "0.1.0-poc",
+    "prompt_version": "contracts-v4.0",
+    "prompt_sha256": "1458177c8970620b3d35169fa4f42947a695dede77577f3eb52ae333980c04e8",
+    "rules_version": "contracts-rules-v1.2",
+    "model": "qwen2.5:3b",
+    "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "temperature": 0,
+    "num_predict": 512
+  },
+  "source_excerpts": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-be12eb481c2d-P0002-E0001",
+      "page": 2,
+      "char_start": 0,
+      "char_end": 171,
+      "exact_source_text": "Article 7 - Résiliation anticipée. Si le Client résilie le contrat avant son terme, il devra verser au Fournisseur une indemnité forfaitaire égale à trois loyers mensuels.",
+      "matched_keywords": [
+        "résiliation",
+        "indemnité"
+      ],
+      "processing_route": "ollama_generate"
+    }
+  ],
+  "empty_pages": [
+    1
+  ],
+  "unreviewed_excerpt_ids": [],
+  "coverage_status": "NON_EXHAUSTIVE_KEYWORD_TRIAGE",
+  "findings": [
+    {
+      "finding_id": "AL-CON-be12eb481c2d-P0002-E0001-F001",
+      "categories": [
+        "RESILIATION_PENALITES"
+      ],
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-be12eb481c2d-P0002-E0001",
+      "source_page": 2,
+      "source_char_start": 0,
+      "source_char_end": 171,
+      "exact_source_text": "Article 7 - Résiliation anticipée. Si le Client résilie le contrat avant son terme, il devra verser au Fournisseur une indemnité forfaitaire égale à trois loyers mensuels.",
+      "extracted_fields": {
+        "penalty_amount": "trois loyers mensuels"
+      },
+      "rationale": "L'extrait indique une indemnité forfaitaire de trois loyers mensuels pour une résiliation anticipée.",
+      "review_priority": "A_EXAMINER",
+      "review_status": "EN_ATTENTE_REVUE"
+    }
+  ],
+  "uncertain_excerpts": [],
+  "no_target_clause_found": false,
+  "executions": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-be12eb481c2d-P0002-E0001",
+      "mode": "ollama_generate",
+      "rule_id": null,
+      "model_output": "{\n  \"findings\": [\n    {\n      \"categories\": [\"RESILIATION_PENALITES\"],\n      \"excerpt_id\": \"E0001\",\n      \"extracted_fields\": {\n        \"penalty_amount\": \"trois loyers mensuels\"\n      },\n      \"rationale\": \"L'extrait indique une indemnité forfaitaire de trois loyers mensuels pour une résiliation anticipée.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}",
+      "total_duration_ns": 19861710300
+    }
+  ]
+}

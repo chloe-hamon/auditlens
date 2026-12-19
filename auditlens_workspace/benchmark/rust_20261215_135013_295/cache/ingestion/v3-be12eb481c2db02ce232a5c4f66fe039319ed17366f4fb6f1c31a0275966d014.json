@@ -1,0 +1,14 @@
+{
+  "file_name": "C01.txt",
+  "sha256": "be12eb481c2db02ce232a5c4f66fe039319ed17366f4fb6f1c31a0275966d014",
+  "ocr_used": false,
+  "ocr_pages": [],
+  "extraction_method": "plain_text_utf8_form_feed_pages",
+  "extraction_tools": [],
+  "pages": [
+    "",
+    "Article 7 - Résiliation anticipée. Si le Client résilie le contrat avant son terme, il devra verser au Fournisseur une indemnité forfaitaire égale à trois loyers mensuels."
+  ],
+  "page_text_sha256": "c2cd6e8685a256c07ad4dbe3824b470b1f4dd650b90134528fce6ff4d230fdc0",
+  "cache_version": 3
+}

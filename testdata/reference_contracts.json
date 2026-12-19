@@ -1,0 +1,126 @@
+{
+  "dataset_id": "auditlens-contract-reference-v1",
+  "language": "fr",
+  "status": "synthetic_demo_dataset",
+  "purpose": "Jeu de reference fonctionnel pour tester l'extraction de clauses contractuelles et leur rattachement a une citation source.",
+  "limitations": [
+    "Les exemples sont fictifs et ne constituent pas des conseils juridiques ou comptables.",
+    "Cinq cas permettent une recette de demonstration, pas une mesure generalisable des performances.",
+    "Les niveaux de vigilance sont des priorites de revue et ne determinent pas un traitement comptable.",
+    "Les identifiants CrossRef_ID sont des valeurs attendues de test ; ils ne sont pas encore generes par le prototype."
+  ],
+  "vigilance_legend": {
+    "PRIORITAIRE": "Clause explicitement sensible a soumettre en priorite a la revue humaine.",
+    "A_EXAMINER": "Clause pertinente pour le perimetre ; l'auditeur determine les suites a donner.",
+    "AUCUNE_ALERTE_CIBLE": "Aucune clause du perimetre prioritaire n'est attendue dans l'extrait."
+  },
+  "cases": [
+    {
+      "case_id": "C01",
+      "document_id": "DOC-C01",
+      "document_type": "contrat_fournisseur",
+      "page": 2,
+      "excerpt_id": "E01",
+      "excerpt": "Article 7 - Resiliation anticipee. Si le Client resilie le contrat avant son terme, il devra verser au Fournisseur une indemnite forfaitaire egale a trois loyers mensuels.",
+      "expected": {
+        "crossref_id": "AL-CON-C01-P02-E01",
+        "clause_categories": [
+          "RESILIATION_PENALITES"
+        ],
+        "entities": {
+          "trigger": "resiliation avant le terme",
+          "payment": "indemnite forfaitaire",
+          "amount_or_basis": "trois loyers mensuels"
+        },
+        "vigilance": "A_EXAMINER",
+        "exact_quote": "Si le Client resilie le contrat avant son terme, il devra verser au Fournisseur une indemnite forfaitaire egale a trois loyers mensuels."
+      }
+    },
+    {
+      "case_id": "C02",
+      "document_id": "DOC-C02",
+      "document_type": "contrat_fournisseur",
+      "page": 5,
+      "excerpt_id": "E01",
+      "excerpt": "Article 12 - Garantie. La Societe Mere se porte caution solidaire des obligations de paiement du Client, dans la limite de 120 000 EUR. Le beneficiaire pourra appeler la caution par demande ecrite.",
+      "expected": {
+        "crossref_id": "AL-CON-C02-P05-E01",
+        "clause_categories": [
+          "GARANTIE_CAUTION_SURETE"
+        ],
+        "entities": {
+          "guarantor": "Societe Mere",
+          "beneficiary": "beneficiaire",
+          "guarantee_type": "caution solidaire",
+          "amount": "120 000 EUR"
+        },
+        "vigilance": "PRIORITAIRE",
+        "exact_quote": "La Societe Mere se porte caution solidaire des obligations de paiement du Client, dans la limite de 120 000 EUR."
+      }
+    },
+    {
+      "case_id": "C03",
+      "document_id": "DOC-C03",
+      "document_type": "contrat_de_financement",
+      "page": 8,
+      "excerpt_id": "E01",
+      "excerpt": "Article 18 - Changement de controle. En cas de changement de controle de l'Emprunteur, le Preteur pourra exiger le remboursement anticipe du solde du pret dans un delai de trente jours.",
+      "expected": {
+        "crossref_id": "AL-CON-C03-P08-E01",
+        "clause_categories": [
+          "CHANGEMENT_CONTROLE",
+          "REMBOURSEMENT_ANTICIPE"
+        ],
+        "entities": {
+          "trigger": "changement de controle de l'Emprunteur",
+          "beneficiary": "Preteur",
+          "consequence": "remboursement anticipe du solde du pret",
+          "deadline": "trente jours"
+        },
+        "vigilance": "A_EXAMINER",
+        "exact_quote": "En cas de changement de controle de l'Emprunteur, le Preteur pourra exiger le remboursement anticipe du solde du pret dans un delai de trente jours."
+      }
+    },
+    {
+      "case_id": "C04",
+      "document_id": "DOC-C04",
+      "document_type": "accord_cadre",
+      "page": 3,
+      "excerpt_id": "E01",
+      "excerpt": "Article 4 - Duree. Le present accord est conclu pour une duree ferme de cinq ans a compter de sa date d'entree en vigueur. A son terme, il sera reconduit tacitement par periodes successives d'un an, sauf denonciation par lettre recommandee au moins six mois avant l'echeance.",
+      "expected": {
+        "crossref_id": "AL-CON-C04-P03-E01",
+        "clause_categories": [
+          "DUREE_RECONDUCTION_ENGAGEMENT_FERME"
+        ],
+        "entities": {
+          "initial_term": "cinq ans",
+          "renewal": "reconduction tacite par periodes successives d'un an",
+          "notice_period": "six mois",
+          "notice_method": "lettre recommandee"
+        },
+        "vigilance": "A_EXAMINER",
+        "exact_quote": "Le present accord est conclu pour une duree ferme de cinq ans a compter de sa date d'entree en vigueur."
+      }
+    },
+    {
+      "case_id": "C05",
+      "document_id": "DOC-C05",
+      "document_type": "contrat_fournisseur",
+      "page": 4,
+      "excerpt_id": "E01",
+      "excerpt": "Article 9 - Garantie des produits. Le Fournisseur garantit la conformite des produits livres pendant une periode de vingt-quatre mois. En cas de defaut, il procedera a la reparation ou au remplacement du produit concerne.",
+      "expected": {
+        "crossref_id": "AL-CON-C05-P04-E01",
+        "clause_categories": [],
+        "out_of_scope_category": "GARANTIE_PRODUIT",
+        "entities": {
+          "warranty_duration": "vingt-quatre mois",
+          "remedy": "reparation ou remplacement du produit concerne"
+        },
+        "vigilance": "AUCUNE_ALERTE_CIBLE",
+        "exact_quote": null
+      }
+    }
+  ]
+}

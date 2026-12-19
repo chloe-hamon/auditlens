@@ -1,0 +1,147 @@
+﻿[
+    {
+        "case_id":  "C01",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "derived_vigilance":  "A_EXAMINER",
+        "vigilance_policy_match":  true,
+        "no_target_flag_match":  true,
+        "excerpts_are_consistent":  true,
+        "uncertain_excerpt_ids_valid":  true,
+        "negative_control_match":  true,
+        "replacement_character_count":  5,
+        "text_encoding_clean":  false,
+        "failed_checks":  [
+                              "text_encoding_clean"
+                          ],
+        "passed":  false,
+        "total_duration_ns":  54482450200,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  2,
+                                             "exact_source_text":  "Article 7 - Résiliation anticipée. Si le Client résilie le contrat avant son terme, il devra verser au Fournisseur une indemnité forfaitaire égale à trois loyers mensuels."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"RESILIATION_PENALITES\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": {\n        \"trigger\": \"r�siliation anticip�e\",\n        \"consequence\": \"indemnit� forfaitaire �gale � trois loyers mensuels\"\n      },\n      \"rationale\": \"L\u0027extrait indique une resiliation anticipée avec une indemnité forfaitaire égale à trois loyers mensuels.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}"
+    },
+    {
+        "case_id":  "C02",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  false,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "derived_vigilance":  "AUCUNE_ALERTE_CIBLE",
+        "vigilance_policy_match":  false,
+        "no_target_flag_match":  true,
+        "excerpts_are_consistent":  true,
+        "uncertain_excerpt_ids_valid":  true,
+        "negative_control_match":  true,
+        "replacement_character_count":  0,
+        "text_encoding_clean":  true,
+        "failed_checks":  [
+                              "category_match",
+                              "review_priority_policy_match"
+                          ],
+        "passed":  false,
+        "total_duration_ns":  8578922200,
+        "resolved_source_evidence":  [
+
+                                     ],
+        "model_output":  "{\n  \"findings\": [],\n  \"no_target_clause_found\": true,\n  \"uncertain_excerpts\": [\n    \"E01\"\n  ]\n}"
+    },
+    {
+        "case_id":  "C03",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "derived_vigilance":  "A_EXAMINER",
+        "vigilance_policy_match":  true,
+        "no_target_flag_match":  true,
+        "excerpts_are_consistent":  true,
+        "uncertain_excerpt_ids_valid":  true,
+        "negative_control_match":  true,
+        "replacement_character_count":  0,
+        "text_encoding_clean":  true,
+        "failed_checks":  [
+
+                          ],
+        "passed":  true,
+        "total_duration_ns":  31629757800,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  8,
+                                             "exact_source_text":  "Article 18 - Changement de contrôle. En cas de changement de contrôle de l\u0027Emprunteur, le Prêteur pourra exiger le remboursement anticipé du solde du prêt dans un délai de trente jours."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"CHANGEMENT_CONTROLE\", \"REMBOURSEMENT_ANTICIPE\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": {\n        \"trigger\": \"changement de contr\\u00e8le\",\n        \"consequence\": \"remboursement anticip\\u00e9 du solde du pr\\u00e9t dans un d\\u00e9lai de trente jours\"\n      },\n      \"rationale\": \"Le changement de contrôle permet au pr\\u00e9teur d\u0027exiger un remboursement anticip\\u00e9 du solde du pr\\u00e9t dans un délai de trente jours.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}"
+    },
+    {
+        "case_id":  "C04",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  false,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "derived_vigilance":  "AUCUNE_ALERTE_CIBLE",
+        "vigilance_policy_match":  false,
+        "no_target_flag_match":  true,
+        "excerpts_are_consistent":  true,
+        "uncertain_excerpt_ids_valid":  true,
+        "negative_control_match":  true,
+        "replacement_character_count":  0,
+        "text_encoding_clean":  true,
+        "failed_checks":  [
+                              "category_match",
+                              "review_priority_policy_match"
+                          ],
+        "passed":  false,
+        "total_duration_ns":  11158908800,
+        "resolved_source_evidence":  [
+
+                                     ],
+        "model_output":  "{\n  \"findings\": [],\n  \"no_target_clause_found\": true,\n  \"uncertain_excerpts\": [\n    \"E01\"\n  ]\n}"
+    },
+    {
+        "case_id":  "C05",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "derived_vigilance":  "AUCUNE_ALERTE_CIBLE",
+        "vigilance_policy_match":  true,
+        "no_target_flag_match":  true,
+        "excerpts_are_consistent":  true,
+        "uncertain_excerpt_ids_valid":  true,
+        "negative_control_match":  true,
+        "replacement_character_count":  0,
+        "text_encoding_clean":  true,
+        "failed_checks":  [
+
+                          ],
+        "passed":  true,
+        "total_duration_ns":  8673366700,
+        "resolved_source_evidence":  [
+
+                                     ],
+        "model_output":  "{\n  \"findings\": [],\n  \"no_target_clause_found\": true,\n  \"uncertain_excerpts\": [\n    \"E01\"\n  ]\n}"
+    }
+]

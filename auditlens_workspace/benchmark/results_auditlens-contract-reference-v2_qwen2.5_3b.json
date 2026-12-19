@@ -1,0 +1,117 @@
+﻿[
+    {
+        "case_id":  "C01",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "vigilance_match":  true,
+        "no_target_flag_match":  true,
+        "negative_control_match":  true,
+        "passed":  true,
+        "total_duration_ns":  30641000700,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  2,
+                                             "exact_source_text":  "Article 7 - RÃ©siliation anticipÃ©e. Si le Client rÃ©silie le contrat avant son terme, il devra verser au Fournisseur une indemnitÃ© forfaitaire Ã©gale Ã  trois loyers mensuels."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"RESILIATION_PENALITES\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": {\n        \"trigger\": \"résiliation anticipée\",\n        \"consequence\": \"indemnité forfaitaire égale à trois loyers mensuels\"\n      },\n      \"vigilance\": \"A_EXAMINER\",\n      \"rationale\": \"Le texte indique une indemnité forfaitaire liée à la résiliation anticipée du contrat.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}"
+    },
+    {
+        "case_id":  "C02",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "vigilance_match":  false,
+        "no_target_flag_match":  true,
+        "negative_control_match":  true,
+        "passed":  false,
+        "total_duration_ns":  14905251700,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  5,
+                                             "exact_source_text":  "Article 12 - Garantie. La SociÃ©tÃ© MÃ¨re se porte caution solidaire des obligations de paiement du Client, dans la limite de 120 000 EUR. Le bÃ©nÃ©ficiaire pourra appeler la caution par demande Ã©crite."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"GARANTIE_CAUTION_SURETE\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": {\n        \"trigger\": \"société mère se porte caution solidaire\",\n        \"consequence\": \"limitation de garantie à 120 000 EUR\"\n      },\n      \"vigilance\": \"A_EXAMINER\",\n      \"rationale\": \"La clause de garantie solidaire de la Société Mère est limitée en montant, ce qui nécessite une attention particulière.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}"
+    },
+    {
+        "case_id":  "C03",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "vigilance_match":  true,
+        "no_target_flag_match":  true,
+        "negative_control_match":  true,
+        "passed":  true,
+        "total_duration_ns":  13737786200,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  8,
+                                             "exact_source_text":  "Article 18 - Changement de contrÃ´le. En cas de changement de contrÃ´le de l\u0027Emprunteur, le PrÃªteur pourra exiger le remboursement anticipÃ© du solde du prÃªt dans un dÃ©lai de trente jours."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"CHANGEMENT_CONTROLE\", \"REMBOURSEMENT_ANTICIPE\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": {\n        \"trigger\": \"changement de contrôle\",\n        \"consequence\": \"remboursement anticipé du solde du prêt\"\n      },\n      \"vigilance\": \"A_EXAMINER\",\n      \"rationale\": \"Le changement de contrôle permet au prêteur d\u0027exiger un remboursement anticipé.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}"
+    },
+    {
+        "case_id":  "C04",
+        "json_valid":  true,
+        "output_shape_valid":  true,
+        "parse_error":  null,
+        "category_match":  true,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "vigilance_match":  true,
+        "no_target_flag_match":  true,
+        "negative_control_match":  true,
+        "passed":  true,
+        "total_duration_ns":  18927177700,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  3,
+                                             "exact_source_text":  "Article 4 - DurÃ©e. Le prÃ©sent accord est conclu pour une durÃ©e ferme de cinq ans Ã  compter de sa date d\u0027entrÃ©e en vigueur. Ã€ son terme, il sera reconduit tacitement par pÃ©riodes successives d\u0027un an, sauf dÃ©nonciation par lettre recommandÃ©e au moins six mois avant l\u0027Ã©chÃ©ance."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"DUREE_RECONDUCTION_ENGAGEMENT_FERME\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": {\n        \"durée_fermée\": \"cinq ans\",\n        \"reconduction_tacite\": \"par périodes successives d\\u0027un an, sauf dénonciation par lettre recommandée au moins six mois avant l\\u0027échéance\"\n      },\n      \"vigilance\": \"A_EXAMINER\",\n      \"rationale\": \"Le texte indique une durée ferme de cinq ans avec une reconduction tacite par périodes d\u0027un an, sauf dénonciation à l\u0027avance.\"\n    }\n  ],\n  \"no_target_clause_found\": false,\n  \"uncertain_excerpts\": []\n}"
+    },
+    {
+        "case_id":  "C05",
+        "json_valid":  true,
+        "output_shape_valid":  false,
+        "parse_error":  null,
+        "category_match":  false,
+        "page_and_excerpt_match":  true,
+        "source_excerpt_reference_match":  true,
+        "reference_quote_in_source":  true,
+        "vigilance_match":  false,
+        "no_target_flag_match":  false,
+        "negative_control_match":  false,
+        "passed":  false,
+        "total_duration_ns":  10321561200,
+        "resolved_source_evidence":  [
+                                         {
+                                             "excerpt_id":  "E01",
+                                             "source_page":  4,
+                                             "exact_source_text":  "Article 9 - Garantie des produits. Le Fournisseur garantit la conformitÃ© des produits livrÃ©s pendant une pÃ©riode de vingt-quatre mois. En cas de dÃ©faut, il procÃ©dera Ã  la rÃ©paration ou au remplacement du produit concernÃ©."
+                                         }
+                                     ],
+        "model_output":  "{\n  \"findings\": [\n    {\n      \"categories\": [\"no_target_clause_found\"],\n      \"excerpt_id\": \"E01\",\n      \"extracted_fields\": null,\n      \"vigilance\": null,\n      \"rationale\": \"Le texte ne contient aucune clause contractuelle pertinente pour les catégories autorisées.\"\n    }\n  ],\n  \"no_target_clause_found\": true,\n  \"uncertain_excerpts\": []\n}"
+    }
+]

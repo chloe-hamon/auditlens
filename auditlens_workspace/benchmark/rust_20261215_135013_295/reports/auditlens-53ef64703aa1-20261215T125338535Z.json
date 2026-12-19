@@ -1,0 +1,59 @@
+{
+  "report_version": "1.0",
+  "created_at": "2026-12-15T12:53:38.535359800+00:00",
+  "review_status": "EN_ATTENTE_REVUE_HUMAINE",
+  "document": {
+    "file_name": "C05.txt",
+    "sha256": "53ef64703aa1a588a87a03c5841372a859a5a8ad2b958498751b75c6665c888f",
+    "page_count": 4,
+    "extraction_method": "plain_text_utf8_form_feed_pages",
+    "ocr_used": false,
+    "ocr_pages": [],
+    "extraction_tools": []
+  },
+  "run": {
+    "app_version": "0.1.0-poc",
+    "prompt_version": "contracts-v4.0",
+    "prompt_sha256": "1458177c8970620b3d35169fa4f42947a695dede77577f3eb52ae333980c04e8",
+    "rules_version": "contracts-rules-v1.2",
+    "model": "qwen2.5:3b",
+    "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "temperature": 0,
+    "num_predict": 512
+  },
+  "source_excerpts": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-53ef64703aa1-P0004-E0001",
+      "page": 4,
+      "char_start": 0,
+      "char_end": 221,
+      "exact_source_text": "Article 9 - Garantie des produits. Le Fournisseur garantit la conformité des produits livrés pendant une période de vingt-quatre mois. En cas de défaut, il procédera à la réparation ou au remplacement du produit concerné.",
+      "matched_keywords": [
+        "garantie",
+        "garant"
+      ],
+      "processing_route": "deterministic_product_exclusion"
+    }
+  ],
+  "empty_pages": [
+    1,
+    2,
+    3
+  ],
+  "unreviewed_excerpt_ids": [],
+  "coverage_status": "NON_EXHAUSTIVE_KEYWORD_TRIAGE",
+  "findings": [],
+  "uncertain_excerpts": [],
+  "no_target_clause_found": true,
+  "executions": [
+    {
+      "excerpt_id": "E0001",
+      "crossref_id": "AL-CON-53ef64703aa1-P0004-E0001",
+      "mode": "deterministic_product_exclusion",
+      "rule_id": "PRODUCT_WARRANTY_REPAIR_REPLACEMENT_NO_FINANCIAL_GUARANTEE",
+      "model_output": null,
+      "total_duration_ns": null
+    }
+  ]
+}

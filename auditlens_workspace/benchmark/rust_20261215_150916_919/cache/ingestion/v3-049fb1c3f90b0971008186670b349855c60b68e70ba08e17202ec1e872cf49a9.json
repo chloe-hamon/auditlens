@@ -1,0 +1,15 @@
+{
+  "file_name": "C04.txt",
+  "sha256": "049fb1c3f90b0971008186670b349855c60b68e70ba08e17202ec1e872cf49a9",
+  "ocr_used": false,
+  "ocr_pages": [],
+  "extraction_method": "plain_text_utf8_form_feed_pages",
+  "extraction_tools": [],
+  "pages": [
+    "",
+    "",
+    "Article 4 - Durée. Le présent accord est conclu pour une durée ferme de cinq ans à compter de sa date d'entrée en vigueur. À son terme, il sera reconduit tacitement par périodes successives d'un an, sauf dénonciation par lettre recommandée au moins six mois avant l'échéance."
+  ],
+  "page_text_sha256": "f21b390170514650e2008d052211fcd7743a08aca91861367875a56f783032d1",
+  "cache_version": 3
+}
