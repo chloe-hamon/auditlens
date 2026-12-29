@@ -1,4 +1,4 @@
-mod config;
+﻿mod config;
 mod contract_workflow;
 mod detector_keywords;
 mod ingestion_ocr;
@@ -20,7 +20,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("analyze") => {
             let first_argument = args
                 .next()
-                .ok_or("Usage : cargo run -- analyze [--full-coverage] <fichier-texte-ou-pdf>")?;
+                .ok_or("Usage : cargo run -- analyze [--full-coverage] <fichier-texte-pdf-image-ou-dossier-images>")?;
             let (input_path, analysis_mode) = if first_argument == "--full-coverage" {
                 let path = args
                     .next()
@@ -176,13 +176,13 @@ fn print_help() {
         "AuditLens — assistant local de revue contractuelle\n\
          \n\
          Commandes :\n\
-           cargo run -- analyze [--full-coverage] <fichier-texte-ou-pdf> Analyse via Ollama et cree un rapport a revoir\n\
+           cargo run -- analyze [--full-coverage] <fichier-ou-dossier-images> Analyse via Ollama et cree un rapport a revoir\n\
            cargo run -- review <rapport.json> <finding_id> <decision> <reviseur> <commentaire>\n\
            cargo run -- workpaper <rapport.json> [journal.reviews.jsonl] Cree un brouillon de feuille de travail\n\
-           cargo run -- <fichier-texte-ou-pdf>          Ancienne detection lexicale uniquement\n\
+           cargo run -- <fichier-ou-dossier-images>          Ancienne detection lexicale uniquement\n\
          \n\
          Decisions de revue : VALIDE, AMENDE, REJETE, A_COMPLETER\n\
          Par defaut, le filtre lexical limite les appels ; --full-coverage soumet aussi les passages sans mot-cle a Ollama.\n\
-         PDF : Poppler requis ; OCR des pages sans texte : Tesseract avec le pack francais 'fra'."
+         PDF : Poppler requis ; OCR des pages sans texte / images : Tesseract avec le pack francais 'fra'."
     );
 }

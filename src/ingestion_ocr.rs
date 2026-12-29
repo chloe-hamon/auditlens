@@ -9,10 +9,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::process::Command;
 use tokio::time::timeout;
 
-const CACHE_VERSION: u8 = 3;
+const CACHE_VERSION: u8 = 4;
 const TOOL_TIMEOUT: Duration = Duration::from_secs(60);
 const OCR_DPI: &str = "300";
 const OCR_LANGUAGE: &str = "fra";
+const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "tif", "tiff"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CachedDocument {
@@ -33,19 +34,41 @@ pub fn compute_sha256(bytes: &[u8]) -> String {
     format!("{:x}", hasher.finalize())
 }
 
+pub fn is_supported_image_file(path: &Path) -> bool {
+    path.is_file()
+        && path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(|ext| {
+                IMAGE_EXTENSIONS
+                    .iter()
+                    .any(|ok| ext.eq_ignore_ascii_case(ok))
+            })
+            .unwrap_or(false)
+}
+
 pub async fn ingest_with_cache(
     file_path: &Path,
     cache_dir: &Path,
 ) -> Result<(CachedDocument, bool), Box<dyn std::error::Error>> {
     fs::create_dir_all(cache_dir)?;
 
-    let bytes = fs::read(file_path)?;
-    let hash = compute_sha256(&bytes);
     let file_name = file_path
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_else(|| "document_inconnu".to_string());
+
+    if file_path.is_dir() {
+        return ingest_image_directory(file_path, &file_name, cache_dir).await;
+    }
+    if !file_path.exists() {
+        return Err(format!("Fichier introuvable : {}", file_path.display()).into());
+    }
+
+    let bytes = fs::read(file_path)?;
+    let hash = compute_sha256(&bytes);
     let cache_file = cache_dir.join(format!("v{CACHE_VERSION}-{hash}.json"));
+
     let is_pdf = bytes.starts_with(b"%PDF-");
     let has_pdf_extension = file_path
         .extension()
@@ -68,6 +91,16 @@ pub async fn ingest_with_cache(
 
     let (pages, ocr_pages, extraction_method, extraction_tools) = if is_pdf {
         extract_pdf(file_path).await?
+    } else if is_supported_image_file(file_path) {
+        let (text, version) = ocr_image_file(file_path, 1).await?;
+        (
+            vec![text],
+            vec![1],
+            "image_tesseract_ocr".to_string(),
+            vec![format!(
+                "tesseract: {version}; langue={OCR_LANGUAGE}; psm=3"
+            )],
+        )
     } else {
         let raw_text = String::from_utf8(bytes)
             .map_err(|error| format!("Le fichier n'est pas un texte UTF-8 valide : {error}"))?;
@@ -84,6 +117,99 @@ pub async fn ingest_with_cache(
         )
     };
 
+    finalize_and_cache(
+        &cache_file,
+        file_name,
+        hash,
+        pages,
+        ocr_pages,
+        extraction_method,
+        extraction_tools,
+    )
+}
+
+async fn ingest_image_directory(
+    dir_path: &Path,
+    file_name: &str,
+    cache_dir: &Path,
+) -> Result<(CachedDocument, bool), Box<dyn std::error::Error>> {
+    let mut images: Vec<PathBuf> = Vec::new();
+    for entry in fs::read_dir(dir_path)? {
+        let entry = entry?;
+        let p = entry.path();
+        if is_supported_image_file(&p) {
+            images.push(p);
+        }
+    }
+    images.sort_by(|a, b| natural_path_cmp(a, b));
+
+    if images.is_empty() {
+        return Err(format!(
+            "Aucune image supportee (png, jpg, jpeg, tif, tiff) trouvee dans le dossier : {}",
+            dir_path.display()
+        )
+        .into());
+    }
+
+    let mut hasher = Sha256::new();
+    hasher.update(b"auditlens-image-dir-v1\n");
+    for img in &images {
+        let name = img
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let bytes = fs::read(img)?;
+        hasher.update(name.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(compute_sha256(&bytes).as_bytes());
+        hasher.update(b"\n");
+    }
+    let dir_hash = format!("{:x}", hasher.finalize());
+    let cache_file = cache_dir.join(format!("v{CACHE_VERSION}-{dir_hash}.json"));
+
+    if cache_file.exists() {
+        let cached: CachedDocument = serde_json::from_slice(&fs::read(&cache_file)?)?;
+        validate_cached_document(&cached, &dir_hash, file_name)?;
+        return Ok((cached, true));
+    }
+
+    ensure_tesseract_french().await?;
+    let version = tool_version("tesseract", "AUDITLENS_TESSERACT", "--version").await?;
+
+    let mut pages = Vec::with_capacity(images.len());
+    let mut ocr_pages = Vec::with_capacity(images.len());
+    for (idx, img) in images.iter().enumerate() {
+        let page_num = idx + 1;
+        let text = recognize_image(img).await?;
+        pages.push(text);
+        ocr_pages.push(page_num);
+    }
+
+    let extraction_tools = vec![format!(
+        "tesseract: {version}; langue={OCR_LANGUAGE}; psm=3; images={}",
+        images.len()
+    )];
+
+    finalize_and_cache(
+        &cache_file,
+        file_name.to_string(),
+        dir_hash,
+        pages,
+        ocr_pages,
+        "image_dir_tesseract_ocr".to_string(),
+        extraction_tools,
+    )
+}
+
+fn finalize_and_cache(
+    cache_file: &Path,
+    file_name: String,
+    hash: String,
+    pages: Vec<String>,
+    ocr_pages: Vec<usize>,
+    extraction_method: String,
+    extraction_tools: Vec<String>,
+) -> Result<(CachedDocument, bool), Box<dyn std::error::Error>> {
     if pages.iter().any(|page| page.contains('\0')) {
         return Err("L'extraction contient des octets NUL et ne peut pas etre analysee.".into());
     }
@@ -104,8 +230,55 @@ pub async fn ingest_with_cache(
         cache_version: CACHE_VERSION,
     };
 
-    fs::write(&cache_file, serde_json::to_vec_pretty(&document)?)?;
+    fs::write(cache_file, serde_json::to_vec_pretty(&document)?)?;
     Ok((document, false))
+}
+
+fn natural_path_cmp(a: &Path, b: &Path) -> std::cmp::Ordering {
+    let sa = a
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let sb = b
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    natural_str_cmp(&sa, &sb)
+}
+
+fn natural_str_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    let mut ia = a.bytes().peekable();
+    let mut ib = b.bytes().peekable();
+    loop {
+        match (ia.peek(), ib.peek()) {
+            (None, None) => return std::cmp::Ordering::Equal,
+            (None, Some(_)) => return std::cmp::Ordering::Less,
+            (Some(_), None) => return std::cmp::Ordering::Greater,
+            (Some(&ca), Some(&cb)) if ca.is_ascii_digit() && cb.is_ascii_digit() => {
+                let na: String =
+                    std::iter::from_fn(|| ia.next_if(|c| c.is_ascii_digit()).map(|c| c as char))
+                        .collect();
+                let nb: String =
+                    std::iter::from_fn(|| ib.next_if(|c| c.is_ascii_digit()).map(|c| c as char))
+                        .collect();
+                let cmp = na
+                    .trim_start_matches('0')
+                    .len()
+                    .cmp(&nb.trim_start_matches('0').len())
+                    .then_with(|| na.trim_start_matches('0').cmp(nb.trim_start_matches('0')));
+                if cmp != std::cmp::Ordering::Equal {
+                    return cmp;
+                }
+            }
+            _ => {
+                let ca = ia.next().unwrap();
+                let cb = ib.next().unwrap();
+                if ca != cb {
+                    return ca.cmp(&cb);
+                }
+            }
+        }
+    }
 }
 
 fn validate_cached_document(
@@ -238,10 +411,7 @@ fn split_pdf_pages(extracted_text: &str) -> Vec<String> {
     pages
 }
 
-async fn ocr_pdf_page(
-    file_path: &Path,
-    page_number: usize,
-) -> Result<(String, String), Box<dyn std::error::Error>> {
+async fn ensure_tesseract_french() -> Result<(), Box<dyn std::error::Error>> {
     let languages = run_tool(
         "tesseract",
         "AUDITLENS_TESSERACT",
@@ -251,16 +421,52 @@ async fn ocr_pdf_page(
     .await
     .map_err(|error| {
         format!(
-            "La page {page_number} ne contient pas de texte extractible ; l'OCR local necessite Tesseract avec le pack de langue francais 'fra'. {error}"
+            "L'OCR local necessite Tesseract avec le pack de langue francais '{OCR_LANGUAGE}'. {error}"
         )
     })?;
     let available_languages = String::from_utf8_lossy(&languages.stdout);
     if !language_list_contains(&available_languages, OCR_LANGUAGE) {
         return Err(format!(
-            "OCR requis pour la page {page_number}, mais le pack de langue Tesseract '{OCR_LANGUAGE}' est absent. Installez le pack francais puis relancez l'ingestion."
+            "OCR requis, mais le pack de langue Tesseract '{OCR_LANGUAGE}' est absent. Installez le pack francais puis relancez l'ingestion."
         )
         .into());
     }
+    Ok(())
+}
+
+async fn recognize_image(image_path: &Path) -> Result<String, Box<dyn std::error::Error>> {
+    let ocr_args = vec![
+        image_path.as_os_str().to_os_string(),
+        OsString::from("stdout"),
+        OsString::from("-l"),
+        OsString::from(OCR_LANGUAGE),
+        OsString::from("--psm"),
+        OsString::from("3"),
+    ];
+    let ocr_output = run_tool("tesseract", "AUDITLENS_TESSERACT", &ocr_args, "Tesseract").await?;
+    String::from_utf8(ocr_output.stdout)
+        .map_err(|error| format!("Tesseract a produit une sortie UTF-8 invalide : {error}").into())
+}
+
+async fn ocr_image_file(
+    image_path: &Path,
+    page_number: usize,
+) -> Result<(String, String), Box<dyn std::error::Error>> {
+    ensure_tesseract_french()
+        .await
+        .map_err(|e| format!("Page {page_number} ({}) : {e}", image_path.display()))?;
+    let version = tool_version("tesseract", "AUDITLENS_TESSERACT", "--version").await?;
+    let text = recognize_image(image_path).await?;
+    Ok((text, version))
+}
+
+async fn ocr_pdf_page(
+    file_path: &Path,
+    page_number: usize,
+) -> Result<(String, String), Box<dyn std::error::Error>> {
+    ensure_tesseract_french().await.map_err(|error| {
+        format!("La page {page_number} ne contient pas de texte extractible ; {error}")
+    })?;
     let version = tool_version("tesseract", "AUDITLENS_TESSERACT", "--version").await?;
 
     let mut temporary_directory = TemporaryDirectory::create()?;
@@ -303,18 +509,7 @@ async fn render_and_recognize_page(
         )
         .into());
     }
-
-    let ocr_args = vec![
-        image_path.as_os_str().to_os_string(),
-        OsString::from("stdout"),
-        OsString::from("-l"),
-        OsString::from(OCR_LANGUAGE),
-        OsString::from("--psm"),
-        OsString::from("3"),
-    ];
-    let ocr_output = run_tool("tesseract", "AUDITLENS_TESSERACT", &ocr_args, "Tesseract").await?;
-    String::from_utf8(ocr_output.stdout)
-        .map_err(|error| format!("Tesseract a produit une sortie UTF-8 invalide : {error}").into())
+    recognize_image(&image_path).await
 }
 
 fn language_list_contains(language_list: &str, expected_language: &str) -> bool {
@@ -558,6 +753,16 @@ mod tests {
         assert!(
             validate_cached_document(&tampered, &tampered.sha256, &tampered.file_name).is_err()
         );
+    }
+
+    #[test]
+    fn sorts_image_names_naturally() {
+        let a = PathBuf::from("page_2.png");
+        let b = PathBuf::from("page_10.png");
+        let c = PathBuf::from("page_1.png");
+        let mut v = vec![a.clone(), b.clone(), c.clone()];
+        v.sort_by(|x, y| natural_path_cmp(x, y));
+        assert_eq!(v, vec![c, a, b]);
     }
 
     #[tokio::test]
