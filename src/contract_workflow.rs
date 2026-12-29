@@ -624,9 +624,66 @@ async fn request_ollama(
 }
 
 fn parse_model_output(raw_output: &str) -> Result<ModelResponse, String> {
-    let analysis = serde_json::from_str::<ModelResponse>(raw_output)
+    let mut value: serde_json::Value = serde_json::from_str(raw_output)
         .map_err(|error| format!("Sortie du modele non conforme au JSON attendu : {error}"))?;
-    Ok(analysis)
+
+    normalize_model_json(&mut value);
+
+    serde_json::from_value::<ModelResponse>(value)
+        .map_err(|error| format!("Sortie du modele non conforme au JSON attendu : {error}"))
+}
+
+fn normalize_model_json(value: &mut serde_json::Value) {
+    let Some(root) = value.as_object_mut() else {
+        return;
+    };
+
+    // 1) Normaliser uncertain_excerpts : [{"excerpt_id": "E0004", "text": "..."}] -> ["E0004"]
+    if let Some(uncertain) = root
+        .get_mut("uncertain_excerpts")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        for item in uncertain.iter_mut() {
+            if let Some(obj) = item.as_object() {
+                if let Some(id) = obj.get("excerpt_id").and_then(serde_json::Value::as_str) {
+                    *item = serde_json::Value::String(id.to_string());
+                }
+            }
+        }
+    }
+
+    // 2) Normaliser findings[*].extracted_fields : valeurs non-string/non-null -> chaîne JSON compacte
+    if let Some(findings) = root
+        .get_mut("findings")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        for finding in findings.iter_mut() {
+            let Some(finding_obj) = finding.as_object_mut() else {
+                continue;
+            };
+            if let Some(fields) = finding_obj
+                .get_mut("extracted_fields")
+                .and_then(serde_json::Value::as_object_mut)
+            {
+                for field_val in fields.values_mut() {
+                    match field_val {
+                        serde_json::Value::Null | serde_json::Value::String(_) => {}
+                        serde_json::Value::Bool(b) => {
+                            *field_val = serde_json::Value::String(b.to_string());
+                        }
+                        serde_json::Value::Number(n) => {
+                            *field_val = serde_json::Value::String(n.to_string());
+                        }
+                        serde_json::Value::Array(_) | serde_json::Value::Object(_) => {
+                            if let Ok(compact) = serde_json::to_string(field_val) {
+                                *field_val = serde_json::Value::String(compact);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 fn build_excerpts(document: &CachedDocument) -> Vec<SourceExcerpt> {
@@ -1345,5 +1402,35 @@ mod tests {
         assert!(validate_local_ollama_url("http://localhost:11434").is_ok());
         assert!(validate_local_ollama_url("https://example.com").is_err());
         assert!(validate_local_ollama_url("http://192.0.2.10:11434").is_err());
+    }
+
+    #[test]
+    fn normalizes_uncertain_excerpt_objects_and_non_string_extracted_fields() {
+        let raw = r#"{
+            "findings": [{
+                "categories": ["RESILIATION_PENALITES"],
+                "excerpt_id": "E0004",
+                "extracted_fields": {
+                    "montant": 1200,
+                    "actif": true,
+                    "details": {"delai": "14 jours"}
+                },
+                "rationale": "Clause identifiee."
+            }],
+            "no_target_clause_found": false,
+            "uncertain_excerpts": [
+                {"excerpt_id": "E0004", "text": "Extrait incertain"}
+            ]
+        }"#;
+
+        let parsed = parse_model_output(raw).unwrap();
+        assert_eq!(parsed.uncertain_excerpts, vec!["E0004".to_string()]);
+        let fields = &parsed.findings[0].extracted_fields;
+        assert_eq!(fields.get("montant"), Some(&Some("1200".to_string())));
+        assert_eq!(fields.get("actif"), Some(&Some("true".to_string())));
+        assert_eq!(
+            fields.get("details"),
+            Some(&Some(r#"{"delai":"14 jours"}"#.to_string()))
+        );
     }
 }

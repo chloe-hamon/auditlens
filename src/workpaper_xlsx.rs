@@ -8,7 +8,7 @@ use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
 struct CellUpdate {
-    coord: &'static str,
+    coord: String,
     value: String,
 }
 
@@ -93,26 +93,32 @@ pub fn populate_ft1_xlsx(
         str_val(document.get("file_name"))
     );
 
-    let travaux_text = format!(
-        "Rapport : {report_name} (SHA-256 : {report_sha256})\n\
-         Source SHA-256 : {}\n\
-         Modèle / Prompt : {} / {}\n\
-         Couverture : {} passages | {} constats | {} non résolus | {} erreurs\n\
-         Journal JSONL : {} événement(s) (AMENDE={}, VALIDE={}, REJETE={}, A_COMPLETER={})\n\
-         Détail complet dans .workpaper.md et le classeur de revue externe (rapprochement manuel).",
-        str_val(document.get("sha256")),
-        str_val(run.get("model")),
-        str_val(run.get("prompt_version")),
-        str_val(metrics.get("total_excerpt_count")),
-        findings.len(),
-        str_val(metrics.get("unresolved_excerpt_count")),
-        str_val(metrics.get("processing_error_count")),
-        reviews.len(),
-        decisions_count.get("AMENDE").copied().unwrap_or(0),
-        decisions_count.get("VALIDE").copied().unwrap_or(0),
-        decisions_count.get("REJETE").copied().unwrap_or(0),
-        decisions_count.get("A_COMPLETER").copied().unwrap_or(0),
-    );
+    let travaux_lines = vec![
+        format!("Rapport : {report_name} (SHA-256 : {report_sha256})"),
+        format!("Source SHA-256 : {}", str_val(document.get("sha256"))),
+        format!(
+            "Modèle / Prompt : {} / {}",
+            str_val(run.get("model")),
+            str_val(run.get("prompt_version"))
+        ),
+        format!(
+            "Couverture : {} passages | {} constats | {} non résolus | {} erreurs",
+            str_val(metrics.get("total_excerpt_count")),
+            findings.len(),
+            str_val(metrics.get("unresolved_excerpt_count")),
+            str_val(metrics.get("processing_error_count")),
+        ),
+        format!(
+            "Journal JSONL : {} événement(s) (AMENDE={}, VALIDE={}, REJETE={}, A_COMPLETER={})",
+            reviews.len(),
+            decisions_count.get("AMENDE").copied().unwrap_or(0),
+            decisions_count.get("VALIDE").copied().unwrap_or(0),
+            decisions_count.get("REJETE").copied().unwrap_or(0),
+            decisions_count.get("A_COMPLETER").copied().unwrap_or(0),
+        ),
+        "Détail complet dans .workpaper.md et le classeur de revue externe (rapprochement manuel)."
+            .to_string(),
+    ];
 
     let conclusion_text = format!(
         "Brouillon pré-rempli automatiquement (à valider par l'auditeur). \
@@ -127,44 +133,49 @@ pub fn populate_ft1_xlsx(
          chiffrement applicatif, cloisonnement multi-missions et journal inviolable prévus en Phase 3."
     );
 
-    let updates = vec![
+    let mut updates = vec![
         CellUpdate {
-            coord: "A2",
+            coord: "A2".to_string(),
             value: dossier,
         },
         CellUpdate {
-            coord: "AI1",
+            coord: "AI1".to_string(),
             value: "AL-WP-2b5cfbb6fb7d".to_string(),
         },
         CellUpdate {
-            coord: "J3",
+            coord: "J3".to_string(),
             value: objectif_text,
         },
         CellUpdate {
-            coord: "A6",
+            coord: "A6".to_string(),
             value: exercice,
         },
         CellUpdate {
-            coord: "A8",
+            coord: "A8".to_string(),
             value: fait_par,
         },
         CellUpdate {
-            coord: "E8",
+            coord: "E8".to_string(),
             value: date_revue,
         },
         CellUpdate {
-            coord: "A12",
-            value: travaux_text,
-        },
-        CellUpdate {
-            coord: "A42",
+            coord: "A42".to_string(),
             value: conclusion_text,
         },
         CellUpdate {
-            coord: "A56",
+            coord: "A56".to_string(),
             value: commentaires_text,
         },
     ];
+
+    let travaux_start_row = 12_u32;
+    for (idx, line) in travaux_lines.into_iter().enumerate() {
+        let row = travaux_start_row + idx as u32;
+        updates.push(CellUpdate {
+            coord: format!("A{row}"),
+            value: line,
+        });
+    }
 
     let src_file = File::open(template_path)?;
     let mut archive = ZipArchive::new(src_file)?;
@@ -239,29 +250,48 @@ fn patch_worksheet_xml(xml: &str, updates: &[CellUpdate]) -> String {
     let mut result = xml.to_string();
     for upd in updates {
         let escaped = xml_escape(&upd.value);
-        let replacement_cell = format!(
-            "<c r=\"{}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{}</t></is></c>",
-            upd.coord, escaped
-        );
-        if let Some(replaced) = replace_cell_in_xml(&result, upd.coord, &replacement_cell) {
+        if let Some(replaced) = replace_cell_in_xml(&result, &upd.coord, &escaped) {
             result = replaced;
+        } else if let Some(inserted) = insert_cell_in_row(&result, &upd.coord, &escaped) {
+            result = inserted;
         }
     }
     result
 }
 
-fn replace_cell_in_xml(xml: &str, coord: &str, replacement: &str) -> Option<String> {
+fn build_inline_cell_xml(coord: &str, escaped_value: &str, style_attr: Option<&str>) -> String {
+    match style_attr {
+        Some(style) => format!(
+            "<c r=\"{coord}\" s=\"{style}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{escaped_value}</t></is></c>"
+        ),
+        None => format!(
+            "<c r=\"{coord}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{escaped_value}</t></is></c>"
+        ),
+    }
+}
+
+fn replace_cell_in_xml(xml: &str, coord: &str, escaped_value: &str) -> Option<String> {
     let marker = format!("r=\"{coord}\"");
     let mut search_from = 0;
     while let Some(pos) = xml[search_from..].find(&marker) {
         let abs_pos = search_from + pos;
-        let tag_start = xml[..abs_pos].rfind("<c ")?;
-        let tag_end = xml[abs_pos..].find('>')? + abs_pos;
+        let Some(tag_start) = xml[..abs_pos].rfind("<c ") else {
+            search_from = abs_pos + marker.len();
+            continue;
+        };
+        let Some(tag_end_rel) = xml[abs_pos..].find('>') else {
+            search_from = abs_pos + marker.len();
+            continue;
+        };
+        let tag_end = abs_pos + tag_end_rel;
         let tag_slice = &xml[tag_start..=tag_end];
+        let style = extract_attr(tag_slice, "s");
+        let replacement = build_inline_cell_xml(coord, escaped_value, style);
+
         if tag_slice.ends_with("/>") {
             let mut out = String::with_capacity(xml.len() + replacement.len());
             out.push_str(&xml[..tag_start]);
-            out.push_str(replacement);
+            out.push_str(&replacement);
             out.push_str(&xml[tag_end + 1..]);
             return Some(out);
         }
@@ -269,13 +299,33 @@ fn replace_cell_in_xml(xml: &str, coord: &str, replacement: &str) -> Option<Stri
             let close_end = tag_end + close_rel + "</c>".len();
             let mut out = String::with_capacity(xml.len() + replacement.len());
             out.push_str(&xml[..tag_start]);
-            out.push_str(replacement);
+            out.push_str(&replacement);
             out.push_str(&xml[close_end..]);
             return Some(out);
         }
         search_from = abs_pos + marker.len();
     }
     None
+}
+
+fn insert_cell_in_row(xml: &str, coord: &str, escaped_value: &str) -> Option<String> {
+    let row_num: String = coord
+        .chars()
+        .skip_while(|c| c.is_ascii_alphabetic())
+        .collect();
+    if row_num.is_empty() {
+        return None;
+    }
+    let row_marker = format!("<row r=\"{row_num}\"");
+    let row_start = xml.find(&row_marker)?;
+    let row_open_end = xml[row_start..].find('>')? + row_start + 1;
+    let cell_xml = build_inline_cell_xml(coord, escaped_value, None);
+
+    let mut out = String::with_capacity(xml.len() + cell_xml.len());
+    out.push_str(&xml[..row_open_end]);
+    out.push_str(&cell_xml);
+    out.push_str(&xml[row_open_end..]);
+    Some(out)
 }
 
 fn xml_escape(input: &str) -> String {
