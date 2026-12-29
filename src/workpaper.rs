@@ -7,18 +7,37 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Deserialize)]
-struct ReviewEvent {
-    recorded_at: String,
-    report_sha256: String,
-    finding_id: String,
-    decision: String,
-    reviewer: String,
-    comment: String,
+pub struct ReviewEvent {
+    pub recorded_at: String,
+    pub report_sha256: String,
+    pub finding_id: String,
+    pub decision: String,
+    pub reviewer: String,
+    pub comment: String,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct WorkpaperOptions {
+    pub template_xlsx: Option<PathBuf>,
+    pub xlsx_out: Option<PathBuf>,
+    pub dossier: Option<String>,
+    pub cycle: Option<String>,
+    pub exercice: Option<String>,
+    pub seuil_signification: Option<String>,
+}
+
+#[allow(dead_code)]
 pub fn export_workpaper(
     report_path: &Path,
     review_path: Option<&Path>,
+) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    export_workpaper_with_options(report_path, review_path, &WorkpaperOptions::default())
+}
+
+pub fn export_workpaper_with_options(
+    report_path: &Path,
+    review_path: Option<&Path>,
+    options: &WorkpaperOptions,
 ) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let report_bytes = fs::read(report_path)?;
     let report_sha256 = compute_sha256(&report_bytes);
@@ -53,7 +72,7 @@ pub fn export_workpaper(
         Vec::new()
     };
 
-    let workpaper = render_workpaper(report_path, &report, &report_sha256, &reviews)?;
+    let workpaper = render_workpaper(report_path, &report, &report_sha256, &reviews, options)?;
     let workpaper_path = PathBuf::from(format!("{}.workpaper.md", report_path.display()));
     let mut file = OpenOptions::new()
         .write(true)
@@ -61,6 +80,23 @@ pub fn export_workpaper(
         .open(&workpaper_path)?;
     file.write_all(workpaper.as_bytes())?;
     file.sync_all()?;
+
+    if let Some(template_path) = &options.template_xlsx {
+        let xlsx_out = options
+            .xlsx_out
+            .clone()
+            .unwrap_or_else(|| PathBuf::from(format!("{}.ft1.xlsx", report_path.display())));
+        crate::workpaper_xlsx::populate_ft1_xlsx(
+            template_path,
+            &xlsx_out,
+            report_path,
+            &report,
+            &report_sha256,
+            &reviews,
+            options,
+        )?;
+    }
+
     Ok(workpaper_path)
 }
 
@@ -118,11 +154,14 @@ fn render_workpaper(
     report: &Value,
     report_sha256: &str,
     reviews: &[ReviewEvent],
+    options: &WorkpaperOptions,
 ) -> Result<String, Box<dyn std::error::Error>> {
     let document = report
         .get("document")
         .ok_or("Le bloc document est absent du rapport.")?;
-    let run = report.get("run").ok_or("Le bloc run est absent du rapport.")?;
+    let run = report
+        .get("run")
+        .ok_or("Le bloc run est absent du rapport.")?;
     let findings = required_array(report, "findings")?;
     let excerpts = required_array(report, "source_excerpts")?;
     let executions = required_array(report, "executions")?;
@@ -133,10 +172,38 @@ fn render_workpaper(
     output.push_str("> Document de travail généré à partir du rapport JSON et de son journal de revue. À relire, compléter et valider selon les procédures de mission ; ce document n’est pas une conclusion d’audit autonome.\n\n");
     output.push_str("## Dossier et objectif\n\n");
     output.push_str("| Champ du modèle | Valeur à renseigner / référence |\n|---|---|\n");
-    output.push_str("| DOSSIER / mission | À renseigner par l’équipe de mission |\n");
-    output.push_str("| OBJECTIF | À définir par l’auditeur selon le risque et l’assertion visés |\n");
+    push_table_row(
+        &mut output,
+        "DOSSIER / mission",
+        options
+            .dossier
+            .clone()
+            .unwrap_or_else(|| "À renseigner par l’équipe de mission".to_string()),
+    );
+    push_table_row(
+        &mut output,
+        "Cycle / objectif",
+        options.cycle.clone().unwrap_or_else(|| {
+            "À définir par l’auditeur selon le risque et l’assertion visés".to_string()
+        }),
+    );
     output.push_str("| REF | À renseigner selon l’indexation du dossier de travail |\n");
-    output.push_str("| Exercice clos le | À renseigner |\n");
+    push_table_row(
+        &mut output,
+        "Exercice clos le",
+        options
+            .exercice
+            .clone()
+            .unwrap_or_else(|| "À renseigner".to_string()),
+    );
+    push_table_row(
+        &mut output,
+        "Seuil de signification (indicatif)",
+        options
+            .seuil_signification
+            .clone()
+            .unwrap_or_else(|| "Non renseigné".to_string()),
+    );
     output.push_str("| Fait par / date | À compléter par le préparateur humain |\n");
     output.push_str("| Revu par / date | À compléter selon le circuit de supervision |\n\n");
 
@@ -292,7 +359,11 @@ fn render_workpaper(
             "Champs extraits par IA",
             string_value(finding.get("extracted_fields")),
         );
-        push_table_row(&mut output, "Rationale IA", string_value(finding.get("rationale")));
+        push_table_row(
+            &mut output,
+            "Rationale IA",
+            string_value(finding.get("rationale")),
+        );
         output.push_str("\n**Citation issue de l’extraction (à comparer au PDF original) :**\n\n");
         output.push_str("> ");
         output.push_str(&string_value(finding.get("exact_source_text")).replace('\n', "\n> "));
@@ -318,7 +389,9 @@ fn render_workpaper(
     output.push_str("## Conclusion et supervision\n\n");
     output.push_str("- Conclusion sur l’objectif d’audit : à établir et documenter par l’auditeur à partir des éléments suffisants et appropriés ; aucune conclusion n’est générée par le modèle.\n");
     output.push_str("- Contrôles complémentaires, pièces corroborantes et éventuels avenants/conditions particulières : à renseigner.\n");
-    output.push_str("- Revue de supervision et date : à compléter selon la méthodologie du cabinet.\n");
+    output.push_str(
+        "- Revue de supervision et date : à compléter selon la méthodologie du cabinet.\n",
+    );
     output.push_str("- Le rapport et ce document dérivé ne constituent pas, isolément, une preuve suffisante et appropriée au sens de la NEP 500. Évaluer l’authenticité, la pertinence, la fiabilité et la suffisance de la pièce source ainsi que les travaux de corroboration.\n");
     Ok(output)
 }
@@ -383,7 +456,7 @@ fn render_unresolved(
     Ok(())
 }
 
-fn index_reviews<'a>(reviews: &'a [ReviewEvent]) -> HashMap<&'a str, Vec<&'a ReviewEvent>> {
+fn index_reviews(reviews: &[ReviewEvent]) -> HashMap<&str, Vec<&ReviewEvent>> {
     let mut by_finding: HashMap<&str, Vec<&ReviewEvent>> = HashMap::new();
     for review in reviews {
         by_finding
@@ -403,10 +476,7 @@ fn push_table_row(output: &mut String, label: &str, value: String) {
 }
 
 fn markdown_escape(value: &str) -> String {
-    value
-        .replace('|', "\\|")
-        .replace('\r', " ")
-        .replace('\n', " ")
+    value.replace('|', "\\|").replace(['\r', '\n'], " ")
 }
 
 fn string_value(value: Option<&Value>) -> String {
@@ -497,8 +567,14 @@ mod tests {
     #[test]
     fn renders_workpaper_fields_findings_and_unresolved_passages() {
         let report = minimal_report();
-        let output =
-            render_workpaper(Path::new("rapport.json"), &report, "report-hash", &[]).unwrap();
+        let output = render_workpaper(
+            Path::new("rapport.json"),
+            &report,
+            "report-hash",
+            &[],
+            &WorkpaperOptions::default(),
+        )
+        .unwrap();
 
         assert!(output.contains("| Champ du modèle | Valeur à renseigner / référence |"));
         assert!(output.contains("| Champ | Valeur |"));
@@ -513,8 +589,14 @@ mod tests {
         let mut report = minimal_report();
         report["findings"] = json!([]);
 
-        let output =
-            render_workpaper(Path::new("rapport.json"), &report, "report-hash", &[]).unwrap();
+        let output = render_workpaper(
+            Path::new("rapport.json"),
+            &report,
+            "report-hash",
+            &[],
+            &WorkpaperOptions::default(),
+        )
+        .unwrap();
 
         assert!(output.contains("Aucun constat machine n’est présent"));
         assert!(output.contains("Cela ne démontre pas l’absence de clauses pertinentes"));

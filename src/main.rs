@@ -3,14 +3,15 @@ mod contract_workflow;
 mod detector_keywords;
 mod ingestion_ocr;
 mod workpaper;
+mod workpaper_xlsx;
 
 use config::AppConfig;
 use contract_workflow::{analyze_file, append_review_event, AnalysisMode};
 use detector_keywords::detect_and_filter;
 use ingestion_ocr::ingest_with_cache;
-use workpaper::export_workpaper;
 use std::env;
 use std::path::PathBuf;
+use workpaper::{export_workpaper_with_options, WorkpaperOptions};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -60,7 +61,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     "Couverture non exhaustive : les extraits filtres sans appel modele sont conserves comme non resolus ; une absence de constat n'est pas une preuve d'absence."
                 );
             }
-            return Ok(());
+            Ok(())
         }
         Some("review") => {
             let report_path = args
@@ -74,31 +75,61 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let log_path =
                 append_review_event(&report_path, &finding_id, &decision, &reviewer, &comment)?;
             println!("Evenement de revue ajoute : {}", log_path.display());
-            return Ok(());
+            Ok(())
         }
         Some("workpaper") => {
-            let report_path = args
-                .next()
+            let mut positional = Vec::new();
+            let mut options = WorkpaperOptions::default();
+
+            while let Some(arg) = args.next() {
+                match arg.as_str() {
+                    "--template-xlsx" => {
+                        options.template_xlsx = args.next().map(PathBuf::from);
+                    }
+                    "--xlsx-out" => {
+                        options.xlsx_out = args.next().map(PathBuf::from);
+                    }
+                    "--dossier" => {
+                        options.dossier = args.next();
+                    }
+                    "--cycle" => {
+                        options.cycle = args.next();
+                    }
+                    "--exercice" => {
+                        options.exercice = args.next();
+                    }
+                    "--seuil-signification" => {
+                        options.seuil_signification = args.next();
+                    }
+                    _ => positional.push(arg),
+                }
+            }
+
+            let report_path = positional
+                .first()
                 .map(PathBuf::from)
-                .ok_or("Usage : cargo run -- workpaper <rapport.json> [journal.reviews.jsonl]")?;
-            let review_path = args.next().map(PathBuf::from);
-            let workpaper_path = export_workpaper(&report_path, review_path.as_deref())?;
+                .ok_or("Usage: auditlens workpaper <report.json> [reviews.jsonl] [--template-xlsx ...] [--xlsx-out ...] [--dossier ...] [--cycle ...] [--exercice ...] [--seuil-signification ...]")?;
+            let review_path = positional.get(1).map(PathBuf::from);
+
+            let output_path =
+                export_workpaper_with_options(&report_path, review_path.as_deref(), &options)?;
             println!(
                 "Fiche de travail generee depuis le rapport et les revues liees : {}",
-                workpaper_path.display()
+                output_path.display()
             );
-            eprintln!(
-                "A completer dans le modele du cabinet : dossier, objectif, periode, travaux humains, corroborations, conclusion et supervision."
-            );
-            return Ok(());
+            if options.template_xlsx.is_some() {
+                let xlsx_out = options.xlsx_out.clone().unwrap_or_else(|| {
+                    PathBuf::from(format!("{}.ft1.xlsx", report_path.display()))
+                });
+                println!("Classeur Excel genere : {}", xlsx_out.display());
+            }
+            Ok(())
         }
         Some("-h") | Some("--help") => {
             print_help();
-            return Ok(());
+            Ok(())
         }
-        first_argument => {
-            return run_legacy_scan(first_argument.map(PathBuf::from)).await;
-        }
+        first_argument => run_legacy_scan(first_argument.map(PathBuf::from)).await,
     }
 }
 
