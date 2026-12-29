@@ -279,16 +279,43 @@ pub async fn analyze_file(
             ExcerptRoute::Ollama | ExcerptRoute::OllamaFullCoverage => {
                 let (raw_output, duration) =
                     request_ollama(&client, config, prompt, &document.sha256, excerpt).await?;
+                let first_parse = parse_model_output(&raw_output);
+                let (final_output, total_duration, parsed_result, retried) = match first_parse {
+                    Ok(parsed) => (raw_output, duration, Ok(parsed), false),
+                    Err(first_err) => {
+                        let (retry_output, retry_duration) = request_ollama_retry(
+                            &client,
+                            config,
+                            prompt,
+                            &document.sha256,
+                            excerpt,
+                            &first_err,
+                        )
+                        .await?;
+                        let combined_duration = match (duration, retry_duration) {
+                            (Some(a), Some(b)) => Some(a.saturating_add(b)),
+                            (a, b) => a.or(b),
+                        };
+                        let retry_parse = parse_model_output(&retry_output);
+                        (retry_output, combined_duration, retry_parse, true)
+                    }
+                };
+                let rule_id = if retried {
+                    Some("JSON_PARSE_RETRY_ONCE")
+                } else if effective_route == ExcerptRoute::OllamaFullCoverage {
+                    Some("FULL_COVERAGE_NO_KEYWORD_CANDIDATE")
+                } else {
+                    None
+                };
                 (
-                    parse_model_output(&raw_output),
+                    parsed_result,
                     ExcerptExecution {
                         excerpt_id: excerpt.excerpt_id.clone(),
                         crossref_id: excerpt.crossref_id.clone(),
                         mode: effective_route.as_str(),
-                        rule_id: (effective_route == ExcerptRoute::OllamaFullCoverage)
-                            .then_some("FULL_COVERAGE_NO_KEYWORD_CANDIDATE"),
-                        model_output: Some(raw_output),
-                        total_duration_ns: duration,
+                        rule_id,
+                        model_output: Some(final_output),
+                        total_duration_ns: total_duration,
                         processing_error: None,
                     },
                 )
@@ -580,12 +607,13 @@ async fn get_model_digest(
         })
 }
 
-async fn request_ollama(
+async fn request_ollama_with_instruction(
     client: &Client,
     config: &AppConfig,
     system_prompt: &str,
     document_id: &str,
     excerpt: &SourceExcerpt,
+    instruction: &str,
 ) -> Result<(String, Option<u64>), Box<dyn std::error::Error>> {
     let input = json!({
         "document_id": document_id,
@@ -596,7 +624,7 @@ async fn request_ollama(
         }]
     });
     let prompt = format!(
-        "SYSTEM:\n{system_prompt}\n\nUSER:\nAnalyse uniquement l'extrait suivant :\n{}",
+        "SYSTEM:\n{system_prompt}\n\nUSER:\n{instruction}\n{}",
         serde_json::to_string_pretty(&input)?
     );
     let base_url = config.ollama_url.trim_end_matches('/');
@@ -621,6 +649,47 @@ async fn request_ollama(
         .await
         .map_err(|error| format!("Reponse Ollama invalide : {error}"))?;
     Ok((response.response, response.total_duration))
+}
+
+async fn request_ollama(
+    client: &Client,
+    config: &AppConfig,
+    system_prompt: &str,
+    document_id: &str,
+    excerpt: &SourceExcerpt,
+) -> Result<(String, Option<u64>), Box<dyn std::error::Error>> {
+    request_ollama_with_instruction(
+        client,
+        config,
+        system_prompt,
+        document_id,
+        excerpt,
+        "Analyse uniquement l'extrait suivant :",
+    )
+    .await
+}
+
+async fn request_ollama_retry(
+    client: &Client,
+    config: &AppConfig,
+    system_prompt: &str,
+    document_id: &str,
+    excerpt: &SourceExcerpt,
+    parse_error: &str,
+) -> Result<(String, Option<u64>), Box<dyn std::error::Error>> {
+    let instruction = format!(
+        "Correction unique : la reponse precedente n'etait pas un JSON valide ({parse_error}). \
+         Retourne UNIQUEMENT un objet JSON complet, concis (rationale <= 20 mots) et conforme au schema pour l'extrait suivant :"
+    );
+    request_ollama_with_instruction(
+        client,
+        config,
+        system_prompt,
+        document_id,
+        excerpt,
+        &instruction,
+    )
+    .await
 }
 
 fn parse_model_output(raw_output: &str) -> Result<ModelResponse, String> {
