@@ -2,7 +2,7 @@
 
 **Projet :** AuditLens — assistant local d’aide à la revue et à la documentation d’audit  
 **Équipe :** ESIEE Paris — HackAudit 2026  
-**Version :** 1.1  
+**Version :** 1.2
 **Périmètre du guide :** utilisation et reproduction du démonstrateur POC AuditLens
 
 > **Statut et portée**
@@ -28,7 +28,7 @@ Ce guide décrit le périmètre, l’architecture, le protocole de recette et le
 
 AuditLens est un **outil d’assistance**, et non un système qui décide du traitement comptable d’une clause ou valide une conclusion d’audit. Les résultats produits doivent être rapprochés des documents sources et examinés par une personne compétente avant toute utilisation dans un dossier de travail.
 
-Le POC comprend un parcours Rust expérimental qui ingère des fichiers texte UTF-8 et des PDF, extrait le texte page par page, applique un OCR local aux pages sans texte extractible, interroge Ollama, contrôle les réponses et génère un rapport sourcé à revoir. Une commande séparée consigne des événements de revue dans un fichier JSONL lié au rapport. L’interface de revue, le registre sécurisé et la chaîne de déploiement cabinet ne sont pas fournis. Le mode opératoire de ce guide permet de reproduire le démonstrateur sur des données synthétiques, et non de déployer le produit dans un cabinet ou de traiter des données clients.
+Le POC comprend un parcours Rust expérimental qui ingère des fichiers texte UTF-8 et des PDF, extrait le texte page par page, applique un OCR local aux pages sans texte extractible, interroge Ollama, contrôle les réponses et génère un rapport sourcé à revoir. Une commande séparée consigne des événements de revue dans un fichier JSONL lié au rapport ; une autre génère un brouillon Markdown à reporter dans le modèle de feuille de travail du cabinet. L’interface de revue, le registre sécurisé et la chaîne de déploiement cabinet ne sont pas fournis. Le mode opératoire de ce guide permet de reproduire le démonstrateur sur des données synthétiques, et non de déployer le produit dans un cabinet ou de traiter des données clients.
 
 Ce guide ne constitue pas un avis juridique, comptable, réglementaire ou de conformité. Toute utilisation opérationnelle en mission nécessiterait une validation préalable du cabinet, du responsable de mission et de ses fonctions compétentes en matière de sécurité et de protection des données.
 
@@ -605,6 +605,18 @@ Conclusion de l'auditeur et référence vers les travaux complémentaires :
 ```
 
 Les valeurs `VALIDE`, `AMENDE` ou `REJETE` portent sur le constat ou la sortie examinée, pas sur une conclusion autonome du système. La conclusion professionnelle et les procédures complémentaires restent documentées par l’auditeur dans les outils habituels du cabinet.
+
+#### Préremplissage à partir du modèle de feuille de travail du cabinet
+
+Après analyse et revue, AuditLens peut produire un brouillon Markdown adjacent au rapport JSON :
+
+```powershell
+cargo run -- workpaper 'C:\chemin\vers\rapport.json' 'C:\chemin\vers\rapport.json.reviews.jsonl'
+```
+
+Le journal JSONL est facultatif s’il est placé à côté du rapport sous le nom `<rapport>.reviews.jsonl` ; sinon, indiquer son chemin en second argument comme ci-dessus. Un journal explicitement fourni mais introuvable, mal formé ou associé à un autre hash fait échouer l’export. Le fichier `<rapport>.workpaper.md` organise les métadonnées dans les rubriques du modèle générique (`DOSSIER`, `OBJECTIF`, `REF`, exercice, préparateur/relecteur, réalisation des travaux et conclusion). Les références source, citations, constats IA, métriques de couverture, erreurs et événements JSONL liés au hash du rapport sont préremplis. Un identifiant de constat incohérent ou une décision invalide fait également échouer l’export ; un fichier de sortie déjà présent n’est pas écrasé.
+
+Cette commande ne lit ni ne modifie directement le classeur `.xls` : le préparateur reporte et adapte le contenu dans l’onglet FT choisi selon les règles d’indexation du cabinet. Elle n’importe pas les commentaires, qualifications de passages sans constat ni omissions relevées dans un classeur de revue séparé. Ces éléments doivent être rapprochés manuellement, documentés et conservés comme pièces distinctes ; le brouillon ne doit pas laisser croire qu’ils figurent dans le journal JSONL. Les champs propres à la mission, les vérifications sur la pièce originale, les corroborations, la conclusion et la supervision restent à renseigner par les humains.
 
 #### Conservation et gouvernance
 

@@ -10,6 +10,7 @@ Démonstrateur local d'aide à la revue et à la documentation de clauses contra
 - **Découpage et filtrage :** passages de 1 800 caractères Unicode max (avec recul pour éviter de couper un mot-clé détecté quand possible) ; `KEYWORD_TRIAGE` par défaut (filtre lexical élargi) ou `--full-coverage` (appel Ollama par passage, hors exclusion déterministe étroite de garantie produit).
 - **Modèle :** Ollama local en loopback (proxy désactivé), par défaut `qwen2.5:3b`.
 - **Sortie et revue :** rapport JSON (`SHA-256`, `CrossRef_ID`, route, offsets, statut initial en attente de revue) et journal CLI append-only `<rapport>.reviews.jsonl` lié au hash exact du rapport (non signé, non inviolable).
+- **Fiche de travail :** `cargo run -- workpaper <rapport.json>` génère un brouillon Markdown reprenant les champs dossier/objectif/référence/travaux du modèle cabinet, les constats et les revues JSONL rattachées au hash exact. La commande ne modifie pas le modèle Excel.
 - **Statuts :** `analysis_status: COMPLETE` indique l'absence d'erreur technique de parsing/validation, pas l'exhaustivité ni la revue humaine. En cas d'erreur de validation/JSON sur un extrait, le rapport passe en `PARTIAL`, la sortie brute est conservée et `no_target_clause_found` reste à `null` en l'absence de constat valide.
 
 ## Limites connues
@@ -31,3 +32,14 @@ tesseract --version
 tesseract --list-langs
 ollama pull qwen2.5:3b
 ollama list
+```
+
+## Générer un brouillon de fiche de travail
+
+Après analyse et revue, générez un fichier Markdown adjacent au rapport :
+
+```powershell
+cargo run -- workpaper 'C:\chemin\vers\rapport.json' 'C:\chemin\vers\rapport.json.reviews.jsonl'
+```
+
+Le journal de revue est facultatif s'il se trouve à côté du rapport sous le nom `<rapport>.reviews.jsonl` ; sinon, indiquez son chemin comme ci-dessus. Un journal explicitement fourni mais introuvable, mal formé ou associé à un autre hash fait échouer la commande. Le fichier créé (`<rapport>.workpaper.md`) reprend la source, les constats et les événements de revue validés. Il est aligné sur les champs de la feuille de travail cabinet, mais ne remplit ni ne modifie le classeur `.xls`. Les informations de mission, corroborations, constats manuels issus d'un autre classeur, conclusion et supervision restent à compléter et à rapprocher par l'équipe. Ce brouillon ne constitue pas, à lui seul, un élément probant suffisant au sens de la NEP 500.

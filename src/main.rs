@@ -2,11 +2,13 @@ mod config;
 mod contract_workflow;
 mod detector_keywords;
 mod ingestion_ocr;
+mod workpaper;
 
 use config::AppConfig;
 use contract_workflow::{analyze_file, append_review_event, AnalysisMode};
 use detector_keywords::detect_and_filter;
 use ingestion_ocr::ingest_with_cache;
+use workpaper::export_workpaper;
 use std::env;
 use std::path::PathBuf;
 
@@ -74,6 +76,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("Evenement de revue ajoute : {}", log_path.display());
             return Ok(());
         }
+        Some("workpaper") => {
+            let report_path = args
+                .next()
+                .map(PathBuf::from)
+                .ok_or("Usage : cargo run -- workpaper <rapport.json> [journal.reviews.jsonl]")?;
+            let review_path = args.next().map(PathBuf::from);
+            let workpaper_path = export_workpaper(&report_path, review_path.as_deref())?;
+            println!(
+                "Fiche de travail generee depuis le rapport et les revues liees : {}",
+                workpaper_path.display()
+            );
+            eprintln!(
+                "A completer dans le modele du cabinet : dossier, objectif, periode, travaux humains, corroborations, conclusion et supervision."
+            );
+            return Ok(());
+        }
         Some("-h") | Some("--help") => {
             print_help();
             return Ok(());
@@ -129,6 +147,7 @@ fn print_help() {
          Commandes :\n\
            cargo run -- analyze [--full-coverage] <fichier-texte-ou-pdf> Analyse via Ollama et cree un rapport a revoir\n\
            cargo run -- review <rapport.json> <finding_id> <decision> <reviseur> <commentaire>\n\
+           cargo run -- workpaper <rapport.json> [journal.reviews.jsonl] Cree un brouillon de feuille de travail\n\
            cargo run -- <fichier-texte-ou-pdf>          Ancienne detection lexicale uniquement\n\
          \n\
          Decisions de revue : VALIDE, AMENDE, REJETE, A_COMPLETER\n\

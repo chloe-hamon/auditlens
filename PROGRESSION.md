@@ -29,8 +29,10 @@ Ce fichier distingue les éléments **implémentés**, **expérimentés**, **à 
 - Rapport JSON contenant l'empreinte source, tous les extraits traités (même sans finding), pages/offsets, sorties et statut initial en attente de revue.
 - Les réponses JSON ou contrôles de cohérence invalides sont conservés comme erreurs d'exécution par extrait ; le rapport devient `PARTIAL`, l'extrait est marqué non revu, et `no_target_clause_found` vaut `null`. Les erreurs de communication avec Ollama restent bloquantes.
 - Commande `review` qui ajoute un événement JSONL et relie l'événement au hash exact du rapport ; le journal n'est pas signé ni inviolable.
+- Commande `workpaper` qui génère un brouillon Markdown aligné sur les rubriques du modèle générique de feuille de travail. Elle accepte un chemin facultatif vers un journal JSONL externe, valide le hash et les identifiants des événements, conserve les passages non résolus visibles et refuse d'écraser une sortie déjà présente. Elle ne modifie pas le classeur `.xls` et n'importe pas les annotations d'un classeur de revue externe.
 - Workspace Rust par défaut dans le répertoire utilisateur local (LOCALAPPDATA sous Windows), avec override explicite `AUDITLENS_WORKSPACE` ; les rapports de recette synthétique restent dans le dépôt par configuration des scripts.
 - Validation communiquée le 16 décembre après les changements : 30 tests Rust passent et Clippy termine sans avertissement. `cargo fmt -- --check` a signalé des écarts de format ; ils ont été corrigés manuellement et le contrôle de format reste à relancer.
+- La commande `workpaper` et ses tests ciblés viennent d'être intégrés ; formatage, compilation, tests et Clippy après ces changements restent à vérifier.
 
 ### Expérimenté séparément
 
@@ -63,7 +65,7 @@ Ce fichier distingue les éléments **implémentés**, **expérimentés**, **à 
 
 - La recette Rust sur cinq cas synthétiques a retrouvé les catégories attendues pour les cinq cas, confirmé l'exclusion déterministe de C05 et vérifié les empreintes des fichiers. Ce test n'a pas évalué exhaustivement les champs extraits ou le sens juridique/comptable.
 - Le benchmark PowerShell garde ses propres contrôles de contenu attendu et d'encodage ; ses résultats ne sont pas interchangeables avec les rapports Rust.
-- Revue humaine sémantique obligatoire ; le journal JSONL n'est pas une piste inviolable, n'actualise pas le rapport d'origine et n'est pas raccordé à un dossier de mission.
+- Revue humaine sémantique obligatoire ; le journal JSONL n'est pas une piste inviolable et n'actualise pas le rapport d'origine. Le brouillon de fiche doit encore être testé puis reporté et rapproché manuellement du dossier de mission et de tout classeur de revue externe.
 - Validation formelle avec un moteur JSON Schema ; ajout de jeux de cas adversariaux/variantes et tests de champs extraits.
 - Tesseract est installé (v5.4.0.20240606) ; le pack `fra.traineddata` est dans `HackAudit\tessdata` plutôt que dans le dossier Tesseract par défaut. Définir `TESSDATA_PREFIX` vers ce dossier avant de lancer AuditLens. Le test d'intégration OCR sur PDF scanné synthétique passe avec cette configuration ; les essais sur documents variés restent à faire.
 - Évaluer la détection des images/tampons superposés à des pages qui possèdent déjà une couche texte ; le parcours actuel n'OCR que les pages sans texte extractible.
