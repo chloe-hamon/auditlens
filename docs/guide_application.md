@@ -72,7 +72,7 @@ AuditLens ne décide pas :
 
 Ces décisions relèvent des professionnels responsables de la mission, à partir de l’ensemble des éléments disponibles et des normes applicables.
 
-Les confirmations bancaires, l’export Excel consolidé et le profil générique multi-documents sont des **extensions envisagées**. Ils ne font pas partie du cas démontré dans cette version du guide.
+Les confirmations bancaires, l’export Excel consolidé multi-documents et le profil générique multi-documents restent des **extensions envisagées**. Un préremplissage expérimental d’une seule feuille FT 1 depuis un modèle `.xlsx` est désormais disponible ; il ne constitue ni un export consolidé ni une intégration sécurisée au dossier d’audit.
 
 ### 1.2 Analyse des clauses contractuelles et des engagements potentiels
 
@@ -81,13 +81,13 @@ Les confirmations bancaires, l’export Excel consolidé et le profil génériqu
 Le parcours d’analyse décrit par le POC est le suivant :
 
 1. **Identifier le document** et calculer son empreinte afin de distinguer les versions et de repérer une réutilisation éventuelle du cache.
-2. **Extraire le texte et ses repères** (page et identifiant d’extrait) : extraction PDF par Poppler, puis OCR Tesseract local des pages sans texte extractible.
+2. **Extraire le texte et ses repères** (page et identifiant d’extrait) : extraction PDF par Poppler, puis OCR Tesseract local des pages PDF sans texte extractible ; une image seule ou un dossier d’images est OCRisé directement.
 3. **Repérer les passages candidats** à l’aide de règles déterministes et sélectionner des extraits ciblés.
 4. **Filtrer les extraits par mots-clés**, puis demander au modèle local de structurer uniquement les candidats dans une réponse JSON contrôlée. Le modèle ne produit ni identifiant de preuve ni priorité de revue.
 5. **Rattacher la sortie à la source originale** au moyen de l’identifiant d’extrait, de la page et du texte source conservé ; générer un CrossRef_ID à partir de l’empreinte du document et des repères de l’extrait. Conserver aussi les passages sans candidat, explicitement non examinés par le modèle.
 6. **Calculer une priorité de revue** par règle déterministe, puis produire un rapport explicitement en attente de revue humaine.
 
-Ce flux est maintenant implémenté dans une commande Rust sur des fichiers texte UTF-8 et des PDF, sous réserve de la disponibilité des exécutables PDF/OCR locaux. Le benchmark PowerShell reste distinct et ne doit pas être confondu avec le comportement du parcours Rust. La revue est enregistrée dans un fichier annexe JSONL ; il n’existe pas encore d’interface, d’intégration au dossier d’audit ni de stockage approuvé pour des données de mission.
+Ce flux est maintenant implémenté dans une commande Rust sur des fichiers texte UTF-8, des PDF et des images prises en charge, sous réserve de la disponibilité des exécutables PDF/OCR locaux. Le benchmark PowerShell reste distinct et ne doit pas être confondu avec le comportement du parcours Rust. La revue est enregistrée dans un fichier annexe JSONL ; un brouillon Markdown et, en option, une copie `.xlsx` préremplie de la feuille FT 1 peuvent être générés. Il n’existe pas d’interface de revue, d’intégration au système de dossier d’audit ni de stockage approuvé pour des données de mission.
 
 #### Jeu de référence utilisé pour la démonstration
 
@@ -163,7 +163,7 @@ AuditLens ne comporte pas actuellement plusieurs agents autonomes. Le démonstra
 
 | Composant | Rôle dans le démonstrateur | État |
 |---|---|---|
-| Ingestion Rust | Calcule l'empreinte, extrait les PDF avec Poppler et lance Tesseract `fra` sur les pages sans texte | Implémentée ; dépend d'exécutables locaux et n'effectue pas d'OCR des images superposées à du texte |
+| Ingestion Rust | Calcule l’empreinte, extrait les PDF avec Poppler, OCRise les images prises en charge et les pages PDF sans texte avec Tesseract `fra` | Implémentée ; dépend d’exécutables locaux et n’effectue pas d’OCR des images superposées à une couche texte PDF |
 | Détection Rust | Recherche certains mots-clés et motifs, classe grossièrement le document et sélectionne des extraits | Implémentée dans le socle |
 | Modèle local | Classe les extraits et extrait des champs structurés | Intégré à la commande Rust via Ollama `/api/generate` ; sortie contrôlée |
 | Règle de priorité | Dérive une priorité de revue depuis les catégories reconnues | Implémentée dans le parcours Rust ; règle de tri à faire confirmer par le métier |
@@ -183,6 +183,17 @@ La séparation des responsabilités est essentielle : le modèle propose des cat
 
 Cette répartition constitue le modèle de collaboration recommandé pour une mission. Elle ne signifie pas que des rôles ou droits applicatifs sont déjà configurés dans le POC.
 
+#### Circuit de collaboration recommandé
+
+1. **Cadrage de mission — responsable de mission et auditeur :** préciser l’objectif, le cycle, les assertions et les documents autorisés ; décider si la recherche de clauses apporte une procédure complémentaire utile.
+2. **Préparation du corpus — auditeur et référent IA/data :** définir des cas positifs, négatifs et ambigus, annoter les clauses attendues avec leurs pages et citations, puis faire arbitrer les désaccords par un auditeur compétent.
+3. **Validation technique et sécurité — référent IA/data et fonctions sécurité/conformité :** figer versions, prompts et règles ; vérifier l’emplacement de stockage, les flux, les dépendances, les accès et les conditions d’usage avant tout essai avec des pièces sensibles.
+4. **Exécution pilote — opérateur et auditeur préparateur :** exécuter sur le jeu approuvé, conserver les rapports distincts, vérifier source/OCR/couverture, mesurer erreurs et temps, et consigner les anomalies sans réécrire les sorties.
+5. **Revue et décision — réviseur et responsable de mission :** valider ou amender chaque constat utilisé, examiner les passages non résolus et les omissions connues, réaliser les corroborations nécessaires, puis décider si et comment le travail est conservé dans le dossier.
+6. **Évolution — équipe technique, auditeur métier et sécurité :** toute modification de prompt, modèle, règles ou dépendances est versionnée, revue par les rôles concernés et rejouée sur le corpus de référence avant une nouvelle utilisation.
+
+Ce circuit est une procédure proposée, pas un workflow automatisé du POC : l’application n’impose ni approbations par rôle, ni séparation des tâches, ni visa de mise en production.
+
 ### 2.2 Modèle local, paramètres d’inférence et gestion de la mémoire
 
 #### Modèle retenu pour la démonstration
@@ -195,7 +206,7 @@ Ollama affiche pour le modèle Qwen une licence intitulée **Qwen Research Licen
 
 Dans le script de benchmark et la commande Rust, les paramètres explicites sont une température de `0`, une limite de génération de `512` tokens, une réponse non diffusée en continu et le format JSON. Les requêtes sont indépendantes et ne fournissent qu’un extrait à la fois. Le rapport Rust enregistre le tag et le digest retourné par Ollama, la version et l’empreinte du prompt, la version de l’application, une version manuelle des règles, les paramètres d’inférence, l’empreinte SHA-256 du document, les sorties brutes et les extraits sources. La version d’Ollama et une empreinte des règles exécutables ne sont pas encore enregistrées. Une longueur de contexte annoncée n’est pas une garantie que tout contrat soit traité en une requête ni que sa lecture soit exhaustive.
 
-La configuration Rust utilise par défaut `http://127.0.0.1:11434` et `qwen2.5:3b`. `AUDITLENS_MODEL` et `AUDITLENS_WORKSPACE` permettent de changer le modèle et le répertoire de travail ; `AUDITLENS_OLLAMA_URL` permet de configurer l’adresse, mais le programme rejette toute URL qui n’est pas HTTP loopback. Le prompt version `contracts-v4.1`, conservé dans `contracts_v4.txt`, est embarqué dans le binaire Rust et son empreinte est incluse au rapport.
+La configuration Rust utilise par défaut `http://127.0.0.1:11434` et `qwen2.5:3b`. `AUDITLENS_MODEL` et `AUDITLENS_WORKSPACE` permettent de changer le modèle et le répertoire de travail ; `AUDITLENS_OLLAMA_URL` permet de configurer l’adresse, mais le programme rejette toute URL qui n’est pas HTTP loopback. Le prompt `contracts-v4.2`, conservé dans `contracts_v4.txt`, est embarqué dans le binaire Rust ; son empreinte est incluse au rapport. La version déclarée dans les métadonnées applicatives a été alignée sur cette version du prompt. Les rapports créés avant cet alignement gardent leurs métadonnées historiques et ne doivent pas être renommés comme s’ils avaient utilisé v4.2.
 
 #### Mémoire
 
@@ -205,7 +216,7 @@ Aucun embedding ni mécanisme RAG n’est actuellement actif dans le parcours d�
 
 ### 2.3 Prompt, garde-fous et sortie structurée
 
-Le prompt expérimental du profil contrats est [contracts_v4.txt](../prompts/contracts_v4.txt), version `contracts-v4.1`. Il limite l’analyse à cinq catégories, interdit les conclusions comptables ou juridiques, traite le texte documentaire comme une donnée non fiable, rappelle la gestion des négations et précise qu’un changement de domicile, de raison sociale ou de lieu d’installation n’est pas un changement de contrôle en soi. Une validation Rust additionnelle exige un marqueur explicite de contrôle, de capital ou d’actionnariat pour accepter cette catégorie. La sortie suit la structure [contract_analysis_v3.schema.json](../schemas/contract_analysis_v3.schema.json). Le benchmark envoie ce texte comme un prompt concaténé via l’API de génération d’Ollama ; le mot « system » dans le script sert de séparateur textuel et ne correspond pas à un rôle de message séparé dans une API de conversation.
+Le prompt expérimental du profil contrats est [contracts_v4.txt](../prompts/contracts_v4.txt), version `contracts-v4.2`. Il limite l’analyse à cinq catégories, interdit les conclusions comptables ou juridiques, traite le texte documentaire comme une donnée non fiable, rappelle la gestion des négations et précise qu’un changement de domicile, de raison sociale ou de lieu d’installation n’est pas un changement de contrôle en soi. Une validation Rust additionnelle exige un marqueur explicite de contrôle, de capital ou d’actionnariat pour accepter cette catégorie. La sortie suit la structure [contract_analysis_v3.schema.json](../schemas/contract_analysis_v3.schema.json). Le benchmark envoie ce texte comme un prompt concaténé via l’API de génération d’Ollama ; le mot « system » dans le script sert de séparateur textuel et ne correspond pas à un rôle de message séparé dans une API de conversation.
 
 La sortie attendue comprend :
 
@@ -232,13 +243,14 @@ Le prompt constitue une consigne au modèle, pas une frontière de sécurité. L
 | `serde` / `serde_json` | Sérialisation des données et caches JSON |
 | `sha2` | Calcul d’empreintes SHA-256 |
 | `regex` | Motifs de détection dans le socle |
+| `zip` | Lecture et réécriture du conteneur OOXML pour le préremplissage expérimental d’un modèle `.xlsx` |
 | `reqwest` / `tokio` | Client HTTP asynchrone utilisé par le parcours Rust ; proxy désactivé et URL limitée à une adresse loopback |
 | Ollama | Service local appelé par le benchmark PowerShell et la commande Rust ; endpoint `/api/generate` |
 | PowerShell et `Invoke-RestMethod` | Appel séparé pour le benchmark de référence, contrôles et rapport de résultats sous Windows |
 | Poppler (`pdfinfo`, `pdftotext`, `pdftoppm`) | Nombre de pages, extraction textuelle par page et rendu en image des pages nécessitant l'OCR |
 | Tesseract OCR (`fra`) | OCR local des pages PDF où l'extraction Poppler ne retourne aucun texte ; le rapport consigne les pages traitées et la version de l'outil |
 
-Poppler et Tesseract sont des exécutables externes, non des dépendances Rust verrouillées par `Cargo.lock`. Les versions présentes dans le rapport permettent de documenter l'environnement d'extraction. Une base SQLite, Tauri, des exports Excel et une API externe ne sont pas des outils opérationnels du parcours actuel.
+Poppler et Tesseract sont des exécutables externes, non des dépendances Rust verrouillées par `Cargo.lock`. Les versions présentes dans le rapport permettent de documenter l'environnement d'extraction. Le préremplissage XLSX est une fonction distincte et limitée au modèle FT 1 ; il ne fournit ni export consolidé ni intégration à un dossier électronique. Une base SQLite, Tauri et une API externe ne sont pas des outils opérationnels du parcours actuel.
 
 ---
 
@@ -269,9 +281,10 @@ Jeu synthétique JSON
 Le socle Rust suit ce parcours d'ingestion puis d'analyse :
 
 ```text
-Fichier texte UTF-8 ou PDF -> SHA-256 -> cache local indexé par empreinte
+Fichier texte UTF-8, PDF, image ou dossier d’images -> SHA-256 -> cache local indexé par empreinte
                             -> PDF : pdfinfo + pdftotext, extraction page par page
                             -> pages sans texte : rendu pdftoppm à 300 dpi + Tesseract fra
+                            -> images png/jpg/jpeg/tif/tiff : OCR direct Tesseract fra
                             -> validation UTF-8, pagination et empreinte du texte en cache
                             -> passages paginés (max 1 800 caractères Unicode, sans plafond de pages)
                             -> normalisation réservée au filtre lexical, citation source inchangée
@@ -279,13 +292,15 @@ Fichier texte UTF-8 ou PDF -> SHA-256 -> cache local indexé par empreinte
                     -> validation structurelle -> CrossRef_ID + priorité de revue
                     -> rapport JSON en attente de revue humaine
                     -> commande review -> journal JSONL lié au hash du rapport
+                    -> commande workpaper -> brouillon Markdown
+                                      -> optionnel : copie préremplie du modèle FT 1 en .xlsx
 ```
 
-Les sauts de page d'un fichier texte sont représentés par un caractère form-feed. L'extraction PDF conserve la pagination Poppler ; les pages sans texte extractible sont envoyées à l'OCR local. Si l'OCR n'est pas installé ou si le pack `fra` manque, l'ingestion échoue explicitement au lieu de poursuivre avec une page scannée ignorée. Les pages qui contiennent déjà du texte ne sont pas rendues : les tampons, signatures ou autres éléments image superposés à ce texte ne sont donc pas détectés automatiquement. Le rapport indique les pages passées à l'OCR, les outils et leurs versions, la méthode d'extraction et le SHA-256 du PDF. Les offsets restent des positions de caractères dans le texte extrait (y compris le texte OCR), début inclusif et fin exclusive ; aucune boîte de délimitation OCR n'est stockée. L'auditeur doit vérifier chaque passage OCR visuellement sur la page source. Il n'existe pas de plafond de pages dans le code ; le document complet est néanmoins chargé en mémoire et les outils externes ont des délais, ce qui impose une recette de performance sur les tailles de documents visées.
+Les sauts de page d'un fichier texte sont représentés par un caractère form-feed. L'extraction PDF conserve la pagination Poppler ; les pages sans texte extractible sont envoyées à l'OCR local. Un fichier image pris en charge (`png`, `jpg`, `jpeg`, `tif`, `tiff`) est traité directement par Tesseract ; un dossier est parcouru au premier niveau seulement, et les images sont triées naturellement pour constituer les pages. Si l'OCR n'est pas installé ou si le pack `fra` manque, l'ingestion échoue explicitement au lieu de poursuivre avec une page scannée ignorée. Les pages PDF qui contiennent déjà du texte ne sont pas rendues : les tampons, signatures ou autres éléments image superposés à ce texte ne sont donc pas détectés automatiquement. Le rapport indique les pages passées à l'OCR, les outils et leurs versions, la méthode d'extraction et l'empreinte de la source (pour un dossier, calculée à partir des noms et empreintes des images). Les offsets restent des positions de caractères dans le texte extrait (y compris le texte OCR), début inclusif et fin exclusive ; aucune boîte de délimitation OCR n'est stockée. L'auditeur doit vérifier chaque passage OCR visuellement sur la page source. Il n'existe pas de plafond de pages dans le code ; le document complet est néanmoins chargé en mémoire et les outils externes ont des délais, ce qui impose une recette de performance sur les tailles de documents visées.
 
 #### Extensions non encore livrées
 
-La cible complète ajoute une interface de revue, un registre et l'export vers le dossier de mission. L'ingestion PDF/OCR est un socle local dépendant d'outils installés séparément ; elle n'est pas une validation de complétude ou de qualité du document. Tout usage cabinet nécessite une recette sur des PDFs variés et une revue sécurité des versions Poppler, Tesseract et des modèles de langue.
+La cible complète ajoute une interface de revue, un registre et l'intégration au dossier de mission. Le préremplissage du modèle FT 1 est expérimental et ne remplace ni cette intégration ni la revue de la feuille générée. L'ingestion PDF/OCR est un socle local dépendant d'outils installés séparément ; elle n'est pas une validation de complétude ou de qualité du document. Tout usage cabinet nécessite une recette sur des PDFs et images variés et une revue sécurité des versions Poppler, Tesseract et des modèles de langue.
 
 ### 3.2 Stockage, cache et séparation des dossiers
 
@@ -298,6 +313,8 @@ Pour la commande Rust, le répertoire par défaut est `%LOCALAPPDATA%\AuditLens\
     reports/
       auditlens-<hash>-<date>.json
       auditlens-<hash>-<date>.json.reviews.jsonl
+      auditlens-<hash>-<date>.json.workpaper.md
+      auditlens-<hash>-<date>.json.ft1.xlsx   (si export XLSX demandé)
 
 auditlens\auditlens_workspace\benchmark\
     results_*.json
@@ -370,6 +387,8 @@ Prérequis supplémentaires pour analyser des PDF :
 - Poppler avec `pdfinfo`, `pdftotext` et `pdftoppm` accessibles dans `PATH` ;
 - Tesseract OCR et les données de langue française `fra` pour les documents comportant des pages scannées.
 
+Les images `png`, `jpg`, `jpeg`, `tif` et `tiff` peuvent être traitées directement avec Tesseract ; un dossier d’images est pris en charge sans parcourir ses sous-dossiers. Pour le préremplissage Excel, le prototype attend un classeur `.xlsx` avec un onglet nommé `FT 1` ; le modèle fourni en ancien format `.xls` doit d’abord être ouvert et enregistré en `.xlsx`. Le classeur source n’est pas modifié.
+
 Le benchmark nécessite le modèle local et son environnement. L’installation initiale du modèle peut nécessiter un téléchargement ; les essais ultérieurs peuvent être exécutés sans télécharger à nouveau le modèle, à condition qu’il demeure installé.
 
 ### 4.2 Installation et lancement selon le système
@@ -438,6 +457,14 @@ cargo run -- analyze .\contrat_synthetique.txt
 cargo run -- analyze .\contrat_synthetique.pdf
 ```
 
+Analyser un scan image unique ou un dossier de pages image :
+
+```powershell
+cargo run -- analyze .\test_docs\phase2_corpus\Contrat5scan
+```
+
+Le dossier est parcouru au premier niveau, les images prises en charge sont triées naturellement et chaque image devient une page OCR. Cette commande ne signifie pas que l’OCR a été vérifié : comparer les citations, montants, négations et numéros au scan d’origine.
+
 Pour soumettre également au modèle les passages sans mot-clé, utiliser le mode plus lent :
 
 ```powershell
@@ -471,7 +498,7 @@ En conséquence, ce guide ne revendique pas à ce stade un déploiement Windows 
 
 ### 4.3 Configuration initiale et recette sur jeu pilote
 
-La recette utilise uniquement le jeu synthétique fourni. Le script PowerShell vérifie les attendus détaillés du mini-jeu. La commande Rust est également passée sur les cinq extraits : les catégories attendues, le contrôle négatif déterministe et les empreintes des sources ont été vérifiés. Ces tests vérifient le fonctionnement de ce petit jeu ; ils ne qualifient pas une mission d’audit réelle.
+La procédure de benchmark ci-dessous utilise le jeu synthétique fourni. Les essais exploratoires sur Contrat_1 à Contrat_10 et Contrat5scan sont documentés séparément en Parties 1.3 et 6.3, d’après les résultats communiqués par l’équipe. Le script PowerShell vérifie les attendus détaillés du mini-jeu. La commande Rust est également passée sur les cinq extraits : les catégories attendues, le contrôle négatif déterministe et les empreintes des sources ont été vérifiés. Ces tests vérifient le fonctionnement de ce petit jeu ; ils ne qualifient pas une mission d’audit réelle.
 
 #### Étapes de recette
 
@@ -491,7 +518,7 @@ La recette utilise uniquement le jeu synthétique fourni. Le script PowerShell v
 8. Comparer les champs sémantiques avec les attendus du jeu ; ne pas se limiter au total affiché.
 9. Conserver chaque rapport sous un nom distinct et consigner les versions et conditions d’exécution.
 
-Le résultat v4 de référence pour Qwen 2.5 3B est 5/5 selon les contrôles configurés, avec quatre cas traités par le LLM et un cas traité par une règle déterministe. Une nouvelle exécution peut différer. En cas d’écart, conserver le rapport, classer le type d’erreur et ne pas modifier silencieusement les attendus pour faire passer le test.
+Le résultat v4 de référence pour Qwen 2.5 3B est 5/5 selon les contrôles configurés, avec quatre cas traités par le LLM et un cas traité par une règle déterministe. Il s’agit du jeu synthétique, pas du corpus de contrats PDF. Une nouvelle exécution peut différer. En cas d’écart, conserver le rapport, classer le type d’erreur et ne pas modifier silencieusement les attendus pour faire passer le test.
 
 Le script Rust vérifie aussi le nombre d’appels LLM, leur durée rapportée par Ollama et le nombre de passages non examinés. La recette de la commande Rust du 14 décembre 2026 a donné 5/5 sur les catégories, le hash source, les références de page/extrait et le mode de traitement attendu, dont C05 traité par la règle. Les quatre appels LLM ont totalisé environ 95,1 secondes selon Ollama ; cela ne mesure ni le temps mural complet ni la mémoire consommée. Le résultat ne mesure pas l’exactitude complète des champs extraits et n’est pas généralisable. Les rapports et la synthèse sont conservés dans `auditlens_workspace/benchmark/rust_20261214_202140_074/`.
 
@@ -622,7 +649,25 @@ cargo run -- workpaper 'C:\chemin\vers\rapport.json' 'C:\chemin\vers\rapport.jso
 
 Le journal JSONL est facultatif s’il est placé à côté du rapport sous le nom `<rapport>.reviews.jsonl` ; sinon, indiquer son chemin en second argument comme ci-dessus. Un journal explicitement fourni mais introuvable, mal formé ou associé à un autre hash fait échouer l’export. Le fichier `<rapport>.workpaper.md` organise les métadonnées dans les rubriques du modèle générique (`DOSSIER`, `OBJECTIF`, `REF`, exercice, préparateur/relecteur, réalisation des travaux et conclusion). Les références source, citations, constats IA, métriques de couverture, erreurs et événements JSONL liés au hash du rapport sont préremplis. Un identifiant de constat incohérent ou une décision invalide fait également échouer l’export ; un fichier de sortie déjà présent n’est pas écrasé.
 
-Cette commande ne lit ni ne modifie directement le classeur `.xls` : le préparateur reporte et adapte le contenu dans l’onglet FT choisi selon les règles d’indexation du cabinet. Elle n’importe pas les commentaires, qualifications de passages sans constat ni omissions relevées dans un classeur de revue séparé. Ces éléments doivent être rapprochés manuellement, documentés et conservés comme pièces distinctes ; le brouillon ne doit pas laisser croire qu’ils figurent dans le journal JSONL. Les champs propres à la mission, les vérifications sur la pièce originale, les corroborations, la conclusion et la supervision restent à renseigner par les humains.
+Un préremplissage expérimental de la feuille FT 1 est aussi disponible avec un modèle OOXML `.xlsx` :
+
+```powershell
+$reportPath = 'C:\chemin\vers\rapport.json'
+$reviewPath = "$reportPath.reviews.jsonl"
+$templatePath = 'C:\chemin\vers\Feuilles_de_travail_Pack_Audit.xlsx'
+$xlsxOut = "$reportPath.ft1.xlsx"
+cargo run -- workpaper $reportPath $reviewPath `
+  --template-xlsx $templatePath `
+  --xlsx-out $xlsxOut `
+  --dossier 'Identifiant de dossier à confirmer' `
+  --cycle 'Cycle à confirmer' `
+  --exercice 'Exercice à confirmer' `
+  --seuil-signification 'À renseigner selon le dossier'
+```
+
+Le format historique `.xls` n’est pas pris en charge directement par cet export : enregistrer une copie au format `.xlsx` avant utilisation. Le classeur doit contenir un onglet nommé exactement `FT 1`. Le programme crée un nouveau fichier et refuse d’écraser une sortie déjà existante ; il n’écrit pas dans le modèle fourni. Les champs dossier et cycle non fournis restent indiqués comme à renseigner ; le préparateur et les dates manquants ne sont pas inventés. Le rapprochement du contenu et de la mise en page de la copie dans Excel reste obligatoire avant tout usage. Cette fonction préremplit FT 1 seulement ; elle ne constitue pas un export consolidé ni une intégration au logiciel de dossier.
+
+Les deux formats d’export n’importent pas les commentaires, qualifications de passages sans constat ni omissions relevées dans un classeur de revue séparé. Ces éléments doivent être rapprochés manuellement, documentés et conservés comme pièces distinctes ; le brouillon ne doit pas laisser croire qu’ils figurent dans le journal JSONL. Les champs propres à la mission, les vérifications sur la pièce originale, les corroborations, la conclusion et la supervision restent à renseigner par les humains.
 
 #### Conservation et gouvernance
 
@@ -708,6 +753,8 @@ Le tableau ci-dessous reprend les compteurs transmis par l’équipe pour 11 fic
 | **Total communiqué** | **423** | **309** | **114** | **163** | **0** | **1** | **151** | — |
 
 Le corpus contient les dix fichiers PDF nommés Contrat_1 à Contrat_10 et un fichier `Contrat5scan`, présenté comme la version scannée de Contrat_5. Ces deux fichiers ne doivent pas être comptés comme deux contrats indépendants sans vérification de leur contenu. La durée LLM est le compteur fourni pour chaque fichier ; elle ne doit pas être présentée comme une mesure de temps humain ou de durée murale totale.
+
+La provenance, les droits de réutilisation et le statut de confidentialité de chaque document de ce corpus ne sont pas établis par les chiffres ci-dessus. Avant de diffuser le guide, les annexes ou la synthèse, vérifier les autorisations applicables et retirer tout contenu non autorisé ; le tableau ne reproduit pas les clauses du corpus.
 
 Dans la comparaison avant/après communiquée, le nombre global d’erreurs passe de 41 à 0, tandis que les passages non résolus passent de 160 à 163. L’équipe signale notamment une baisse des non-résolus pour Contrat_5.pdf (35 à 29, soit -6) et Contrat_6.pdf (5 à 1, soit -4), et une hausse pour Contrat_2.pdf (19 à 26, soit +7). Selon l’interprétation proposée par l’équipe, une partie de cette hausse correspond à des extraits désormais classés incertains plutôt qu’à des sorties forcées. Sans les rapports avant/après et les sorties annotées, cette explication et les variations ne constituent pas une mesure indépendante du rappel ou de la précision.
 

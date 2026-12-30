@@ -1,7 +1,7 @@
 use crate::workpaper::{ReviewEvent, WorkpaperOptions};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
-use std::fs::{self, File};
+use std::collections::HashMap;
+use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::Path;
 use zip::write::SimpleFileOptions;
@@ -21,6 +21,12 @@ pub fn populate_ft1_xlsx(
     reviews: &[ReviewEvent],
     options: &WorkpaperOptions,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    if !has_xlsx_extension(template_path) {
+        return Err("Le modèle doit être un fichier .xlsx (le format historique .xls n'est pas pris en charge).".into());
+    }
+    if !has_xlsx_extension(xlsx_out) {
+        return Err("Le fichier de sortie doit porter l'extension .xlsx.".into());
+    }
     if let Some(parent) = xlsx_out.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
@@ -39,11 +45,11 @@ pub fn populate_ft1_xlsx(
     let dossier = options
         .dossier
         .clone()
-        .unwrap_or_else(|| "SIM-CONTRATS-PB-2026".to_string());
+        .unwrap_or_else(|| "À renseigner par l’équipe de mission".to_string());
     let cycle = options
         .cycle
         .clone()
-        .unwrap_or_else(|| "Achats / fournisseurs".to_string());
+        .unwrap_or_else(|| "À définir par l’auditeur".to_string());
     let exercice = options
         .exercice
         .clone()
@@ -53,28 +59,13 @@ pub fn populate_ft1_xlsx(
         .clone()
         .unwrap_or_else(|| "Non paramétré (POC)".to_string());
 
-    let reviewers: Vec<&str> = {
-        let mut set = HashSet::new();
-        for ev in reviews {
-            set.insert(ev.reviewer.as_str());
-        }
-        let mut v: Vec<&str> = set.into_iter().collect();
-        v.sort_unstable();
-        v
-    };
-    let fait_par = if reviewers.is_empty() {
-        "AuditLens (brouillon)".to_string()
-    } else {
-        reviewers.join(" / ")
-    };
+    let fait_par = "À renseigner par le préparateur humain".to_string();
     let date_revue = reviews
         .iter()
         .map(|ev| ev.recorded_at.as_str())
         .max()
-        .unwrap_or("2026-12-29")
-        .chars()
-        .take(10)
-        .collect::<String>();
+        .map(|recorded_at| recorded_at.chars().take(10).collect::<String>())
+        .unwrap_or_else(|| "À renseigner".to_string());
 
     let mut decisions_count: HashMap<&str, usize> = HashMap::new();
     for ev in reviews {
@@ -130,7 +121,7 @@ pub fn populate_ft1_xlsx(
     let commentaires_text = format!(
         "Seuil indicatif : {seuil}. \
          Phase 2 POC : exécution locale, vérification SHA-256 active ; \
-         chiffrement applicatif, cloisonnement multi-missions et journal inviolable prévus en Phase 3."
+         chiffrement applicatif, cloisonnement multi-missions et journal inviolable non fournis."
     );
 
     let mut updates = vec![
@@ -140,7 +131,7 @@ pub fn populate_ft1_xlsx(
         },
         CellUpdate {
             coord: "AI1".to_string(),
-            value: "AL-WP-2b5cfbb6fb7d".to_string(),
+            value: format!("AL-WP-{}", &report_sha256[..12]),
         },
         CellUpdate {
             coord: "J3".to_string(),
@@ -181,9 +172,18 @@ pub fn populate_ft1_xlsx(
     let mut archive = ZipArchive::new(src_file)?;
 
     let target_sheet_path = resolve_ft1_sheet_path(&mut archive)
-        .unwrap_or_else(|| "xl/worksheets/sheet1.xml".to_string());
+        .ok_or("Le modèle .xlsx ne contient pas de feuille nommée « FT 1 ».")?;
+    if archive.by_name(&target_sheet_path).is_err() {
+        return Err(
+            "La relation de la feuille « FT 1 » pointe vers une feuille absente du classeur."
+                .into(),
+        );
+    }
 
-    let out_file = File::create(xlsx_out)?;
+    let out_file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(xlsx_out)?;
     let mut writer = ZipWriter::new(out_file);
 
     for i in 0..archive.len() {
@@ -207,6 +207,13 @@ pub fn populate_ft1_xlsx(
 
     writer.finish()?;
     Ok(())
+}
+
+fn has_xlsx_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| extension.eq_ignore_ascii_case("xlsx"))
+        .unwrap_or(false)
 }
 
 fn resolve_ft1_sheet_path(archive: &mut ZipArchive<File>) -> Option<String> {
@@ -342,5 +349,23 @@ fn str_val(value: Option<&Value>) -> String {
         Some(Value::String(s)) => s.clone(),
         Some(Value::Null) | None => "non renseigné".to_string(),
         Some(v) => v.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_only_xlsx_templates_and_outputs() {
+        assert!(has_xlsx_extension(Path::new("template.xlsx")));
+        assert!(has_xlsx_extension(Path::new("template.XLSX")));
+        assert!(!has_xlsx_extension(Path::new("template.xls")));
+        assert!(!has_xlsx_extension(Path::new("template.xlsx.tmp")));
+    }
+
+    #[test]
+    fn escapes_xml_text_for_workpaper_cells() {
+        assert_eq!(xml_escape("A & B < C"), "A &amp; B &lt; C");
     }
 }

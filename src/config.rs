@@ -53,7 +53,7 @@ impl Default for AppConfig {
             cache_dir,
             versions: VersionManifest {
                 app_version: "0.1.0-poc".to_string(),
-                prompt_version: "contracts-v4.1".to_string(),
+                prompt_version: "contracts-v4.2".to_string(),
                 model_version: default_model,
             },
         }

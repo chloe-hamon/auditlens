@@ -178,7 +178,7 @@ fn print_help() {
          Commandes :\n\
            cargo run -- analyze [--full-coverage] <fichier-ou-dossier-images> Analyse via Ollama et cree un rapport a revoir\n\
            cargo run -- review <rapport.json> <finding_id> <decision> <reviseur> <commentaire>\n\
-           cargo run -- workpaper <rapport.json> [journal.reviews.jsonl] Cree un brouillon de feuille de travail\n\
+           cargo run -- workpaper <rapport.json> [journal.reviews.jsonl] [options XLSX et mission]\n\
            cargo run -- <fichier-ou-dossier-images>          Ancienne detection lexicale uniquement\n\
          \n\
          Decisions de revue : VALIDE, AMENDE, REJETE, A_COMPLETER\n\
