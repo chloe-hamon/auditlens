@@ -2,7 +2,7 @@
 
 **Projet :** AuditLens — assistant local d’aide à la revue et à la documentation d’audit  
 **Équipe :** ESIEE Paris — HackAudit 2026  
-**Version :** 1.2
+**Version :** 1.3  
 **Périmètre du guide :** utilisation et reproduction du démonstrateur POC AuditLens
 
 > **Statut et portée**
@@ -110,6 +110,12 @@ Le texte transmis au modèle est normalisé sans accents dans ce banc d’essai 
 ### 1.3 Méthode de mesure de la valeur et indicateurs
 
 Les gains mentionnés dans les documents de conception (couverture accrue, baisse du temps de première revue ou amélioration de détection) sont des **hypothèses à mesurer**, et non des performances établies. Le mini-jeu de cinq cas sert à vérifier le fonctionnement du démonstrateur, pas à extrapoler des taux au portefeuille de contrats d’un cabinet.
+
+Un essai exploratoire plus large a ensuite été communiqué par l’équipe : 11 fichiers (Contrat_1.pdf à Contrat_10.pdf et Contrat5scan, version scannée de Contrat_5). Il s’agit donc de 11 exécutions/documentations de fichiers, pas nécessairement de 11 contrats indépendants. D’après le tableau transmis, les 11 exécutions `KEYWORD_TRIAGE` sont techniquement `COMPLETE` et totalisent 423 passages, 309 appels LLM, 114 passages filtrés sans appel (27,0 %), 163 passages non résolus, 151 constats, une relance et aucune erreur. Le détail par fichier figure en Partie 6.3.
+
+L’équipe rapporte une comparaison avant/après associée au passage à `contracts-v4.2` : 41 erreurs auparavant contre 0 dans les résultats communiqués, et 0/11 rapports `PARTIAL` contre 11/11 `COMPLETE`. Ce résultat mesure une amélioration de la fiabilité technique observée dans cet essai ; il ne valide pas la justesse sémantique des constats. Le total des passages non résolus passe, selon la même synthèse, de 160 à 163 (+3). Cette hausse n’est pas assimilable à une régression unique : l’équipe indique que certains passages auparavant en erreur sont maintenant classés incertains. Les valeurs avant/après par fichier ne sont disponibles ici que pour quelques exemples ; elles ne permettent pas une analyse détaillée de toutes les variations.
+
+`COMPLETE` signifie ici que les traitements lancés n’ont pas produit d’erreur technique, et non que chaque passage a été interprété ou validé par un auditeur. En `KEYWORD_TRIAGE`, les 114 passages filtrés sans appel restent hors analyse sémantique LLM ; les passages incertains restent eux aussi à examiner. La couverture demeure donc non exhaustive, et l’absence de constat ne démontre pas l’absence d’une clause. Les résultats sont communiqués par l’équipe et ne sont pas recalculés indépendamment à partir des rapports bruts dans le cadre de cette mise à jour.
 
 #### Protocole de comparaison recommandé
 
@@ -682,6 +688,31 @@ Les contrôles automatiques servent de garde-fous techniques : ils ne remplacent
 
 Pour chaque indicateur, conserver le dénominateur, le périmètre du jeu, la version du modèle, la version du prompt et les règles appliquées. Un pourcentage sans ces éléments peut être trompeur, particulièrement avec un corpus réduit.
 
+#### Résultat exploratoire communiqué sur le corpus contractuel
+
+Le tableau ci-dessous reprend les compteurs transmis par l’équipe pour 11 fichiers traités en `KEYWORD_TRIAGE`. Il décrit l’exécution, pas la qualité sémantique : les 151 constats n’ont pas été rapprochés ici d’un référentiel annoté complet et les durées LLM ne représentent pas le temps total passé par l’équipe.
+
+| Fichier | Passages | Appels LLM | Filtrés sans appel | Non résolus | Erreurs | Relances | Constats | Durée LLM (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Contrat5scan | 50 | 41 | 9 | 19 | 0 | 0 | 16 | 1111,1 |
+| Contrat_1.pdf | 40 | 23 | 17 | 25 | 0 | 0 | 5 | 409,8 |
+| Contrat_2.pdf | 49 | 31 | 18 | 26 | 0 | 0 | 14 | 655,1 |
+| Contrat_3.pdf | 65 | 29 | 36 | 42 | 0 | 0 | 14 | 455,5 |
+| Contrat_4.pdf | 41 | 33 | 8 | 14 | 0 | 0 | 19 | 666,9 |
+| Contrat_5.pdf | 92 | 71 | 21 | 29 | 0 | 1 | 37 | 1574,3 |
+| Contrat_6.pdf | 16 | 15 | 1 | 1 | 0 | 0 | 10 | 435,7 |
+| Contrat_7.pdf | 18 | 17 | 1 | 3 | 0 | 0 | 9 | 422,7 |
+| Contrat_8.pdf | 16 | 14 | 2 | 2 | 0 | 0 | 6 | 337,3 |
+| Contrat_9.pdf | 17 | 16 | 1 | 2 | 0 | 0 | 9 | 333,0 |
+| Contrat_10.pdf | 19 | 19 | 0 | 0 | 0 | 0 | 12 | 440,3 |
+| **Total communiqué** | **423** | **309** | **114** | **163** | **0** | **1** | **151** | — |
+
+Le corpus contient les dix fichiers PDF nommés Contrat_1 à Contrat_10 et un fichier `Contrat5scan`, présenté comme la version scannée de Contrat_5. Ces deux fichiers ne doivent pas être comptés comme deux contrats indépendants sans vérification de leur contenu. La durée LLM est le compteur fourni pour chaque fichier ; elle ne doit pas être présentée comme une mesure de temps humain ou de durée murale totale.
+
+Dans la comparaison avant/après communiquée, le nombre global d’erreurs passe de 41 à 0, tandis que les passages non résolus passent de 160 à 163. L’équipe signale notamment une baisse des non-résolus pour Contrat_5.pdf (35 à 29, soit -6) et Contrat_6.pdf (5 à 1, soit -4), et une hausse pour Contrat_2.pdf (19 à 26, soit +7). Selon l’interprétation proposée par l’équipe, une partie de cette hausse correspond à des extraits désormais classés incertains plutôt qu’à des sorties forcées. Sans les rapports avant/après et les sorties annotées, cette explication et les variations ne constituent pas une mesure indépendante du rappel ou de la précision.
+
+Ces résultats sont utiles pour montrer une amélioration des erreurs d’exécution sur ce lot, mais ils ne suffisent pas à démontrer une baisse du temps de travail, un rappel ou une précision de détection. Pour ces conclusions, il faut un référentiel humain couvrant aussi les clauses manquées et les passages filtrés, ainsi qu’un chronométrage comparable de la revue sans outil et de la revue assistée.
+
 #### Gestion des anomalies
 
 1. Ne pas effacer la sortie brute ayant déclenché l’anomalie.
@@ -775,6 +806,8 @@ Le script de référence est [run_contract_benchmark.ps1](../scripts/run_contrac
 Les rapports de benchmark sont conservés sous `auditlens_workspace/benchmark/`. Les rapports Rust sont créés sous `auditlens_workspace/reports/`. Ces sorties contiennent des réponses brutes et des textes source : elles ne doivent pas être utilisées pour des données clients.
 
 Les contrôles automatiques vérifient le format, la catégorie, des éléments textuels attendus, la référence à la source, la cohérence du résultat et l’encodage. Ils ne constituent pas une évaluation exhaustive de la fidélité juridique ou comptable. Le résultat 5/5 de ce jeu doit être cité comme **recette fonctionnelle sur cinq cas synthétiques**, et non comme un taux de détection représentatif.
+
+Les résultats exploratoires communiqués sur les fichiers Contrat_1 à Contrat_10 et Contrat5scan sont présentés en Partie 1.3 et détaillés en Partie 6.3. Ils sont distincts du jeu synthétique 5/5 ci-dessus : le score synthétique ne se combine pas avec les compteurs du corpus PDF. Les 11 exécutions rapportées sans erreur technique ne constituent pas 11 validations sémantiques ni 11 contrats nécessairement indépendants.
 
 ### Annexe D — Extensions hors périmètre du démonstrateur
 
